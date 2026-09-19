@@ -1,17 +1,313 @@
-Nexa.init = function () {
+const Sukima = {
+    token: null,
+    user: null
+};
+
+Sukima.loadAuth = function () {
+    this.token = localStorage.getItem('sukima_token');
+    const u = localStorage.getItem('sukima_user');
+    if (u) {
+        try { this.user = JSON.parse(u); } catch (e) { this.user = null; }
+    }
+};
+
+Sukima.saveAuth = function (token, user) {
+    this.token = token;
+    this.user = user;
+    localStorage.setItem('sukima_token', token);
+    localStorage.setItem('sukima_user', JSON.stringify(user));
+};
+
+Sukima.clearAuth = function () {
+    this.token = null;
+    this.user = null;
+    localStorage.removeItem('sukima_token');
+    localStorage.removeItem('sukima_user');
+};
+
+Sukima.isLoggedIn = function () {
+    return !!this.token;
+};
+
+Sukima.api = async function (path, options) {
+    options = options || {};
+    const headers = options.headers || {};
+    headers['Content-Type'] = 'application/json';
+    if (this.token) {
+        headers['Authorization'] = 'Bearer ' + this.token;
+    }
+    options.headers = headers;
+
+    const res = await fetch(path, options);
+
+    if (res.status === 401) {
+        this.clearAuth();
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+            window.location.href = '/login';
+        }
+        throw new Error('Not authenticated');
+    }
+
+    const data = await res.json();
+    return data;
+};
+
+Sukima.get = function (path) {
+    return this.api(path, { method: 'GET' });
+};
+
+Sukima.post = function (path, body) {
+    return this.api(path, {
+        method: 'POST',
+        body: JSON.stringify(body || {})
+    });
+};
+
+Sukima.del = function (path) {
+    return this.api(path, { method: 'DELETE' });
+};
+
+Sukima.avatarUrl = function (user) {
+    if (!user) return '';
+    if (user.avatar) return user.avatar;
+    const seed = user.username || user.id || 'x';
+    const hue = (String(seed).charCodeAt(0) * 37) % 360;
+    const letter = (user.display_name || user.username || '?').charAt(0).toUpperCase();
+    return 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0%" stop-color="hsl(' + hue + ',70%,55%)"/>' +
+        '<stop offset="100%" stop-color="hsl(' + ((hue + 40) % 360) + ',70%,45%)"/>' +
+        '</linearGradient></defs>' +
+        '<rect fill="url(#g)" width="100" height="100"/>' +
+        '<text x="50" y="66" font-size="52" font-weight="700" text-anchor="middle" fill="white" font-family="Arial, sans-serif">' +
+        letter +
+        '</text></svg>'
+    );
+};
+
+Sukima.timeAgo = function (ms) {
+    if (!ms) return '';
+    const s = Math.floor((Date.now() - ms) / 1000);
+    if (s < 60) return 'à l\'instant';
+    if (s < 3600) return Math.floor(s / 60) + 'min';
+    if (s < 86400) return Math.floor(s / 3600) + 'h';
+    if (s < 604800) return Math.floor(s / 86400) + 'j';
+    const d = new Date(ms);
+    return d.toLocaleDateString('fr-FR');
+};
+
+Sukima.escapeHtml = function (text) {
+    if (text == null) return '';
+    const div = document.createElement('div');
+    div.textContent = String(text);
+    return div.innerHTML;
+};
+
+Sukima.formatDate = function (ms) {
+    if (!ms) return '';
+    const d = new Date(ms);
+    return d.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+};
+
+window.showToast = function (message, type) {
+    type = type || 'info';
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    setTimeout(function () {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(function () {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 300);
+    }, 3000);
+};
+
+Sukima.updateNavBadges = async function () {
+    if (!this.isLoggedIn()) return;
+
+    try {
+        const pm = await this.get('/api/chat/unread');
+        const pmBadge = document.getElementById('unread-badge');
+        if (pmBadge) {
+            if (pm.ok && pm.count > 0) {
+                pmBadge.textContent = pm.count > 99 ? '99+' : pm.count;
+                pmBadge.classList.remove('hidden');
+            } else {
+                pmBadge.classList.add('hidden');
+            }
+        }
+    } catch (e) {}
+
+    try {
+        const n = await this.get('/api/notifications/unread');
+        const nBadge = document.getElementById('notif-badge');
+        if (nBadge) {
+            if (n.ok && n.count > 0) {
+                nBadge.textContent = n.count > 99 ? '99+' : n.count;
+                nBadge.classList.remove('hidden');
+            } else {
+                nBadge.classList.add('hidden');
+            }
+        }
+    } catch (e) {}
+};
+
+Sukima.updateNavAvatar = function () {
+    const img = document.getElementById('nav-avatar');
+    if (img && this.user) {
+        img.src = this.avatarUrl(this.user);
+    }
+};
+
+Sukima.setActiveNav = function () {
+    const path = window.location.pathname;
+    document.querySelectorAll('.nav-link').forEach(function (link) {
+        const href = link.getAttribute('href');
+        if (href && path.indexOf(href) === 0) {
+            link.classList.add('active');
+        }
+    });
+    document.querySelectorAll('.sidebar-link').forEach(function (link) {
+        const href = link.getAttribute('href');
+        if (href && path.indexOf(href) === 0) {
+            link.classList.add('active');
+        }
+    });
+};
+
+Sukima.initLogout = function () {
+    const btn = document.getElementById('logout-btn');
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+        try { await Sukima.post('/api/auth/logout'); } catch (e) {}
+        Sukima.clearAuth();
+        window.location.href = '/';
+    });
+};
+
+Sukima.initSearch = function () {
+    const openBtn = document.getElementById('nav-search-btn');
+    const overlay = document.getElementById('nav-search-overlay');
+    const closeBtn = document.getElementById('nav-search-close');
+    const input = document.getElementById('nav-search-input');
+    const results = document.getElementById('nav-search-results');
+
+    if (!openBtn || !overlay) return;
+
+    function open() {
+        overlay.classList.remove('hidden');
+        setTimeout(function () { input.focus(); }, 100);
+    }
+
+    function close() {
+        overlay.classList.add('hidden');
+        input.value = '';
+        results.innerHTML = '';
+    }
+
+    openBtn.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+            close();
+        }
+    });
+
+    let t = null;
+    input.addEventListener('input', function () {
+        clearTimeout(t);
+        const q = input.value.trim();
+        if (!q) {
+            results.innerHTML = '';
+            return;
+        }
+
+        t = setTimeout(async function () {
+            try {
+                const [usersRes, groupsRes] = await Promise.all([
+                    Sukima.get('/api/search/users?q=' + encodeURIComponent(q)),
+                    Sukima.get('/api/groups?search=' + encodeURIComponent(q))
+                ]);
+
+                let html = '';
+
+                if (usersRes.ok && usersRes.users.length > 0) {
+                    html += '<div class="search-section-title">👤 Utilisateurs</div>';
+                    usersRes.users.slice(0, 5).forEach(function (u) {
+                        html += `
+                            <a href="/profile/${Sukima.escapeHtml(u.username)}" class="search-item">
+                                <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
+                                <div class="search-item-info">
+                                    <div class="search-item-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                                    <div class="search-item-sub">@${Sukima.escapeHtml(u.username)}</div>
+                                </div>
+                            </a>
+                        `;
+                    });
+                }
+
+                if (groupsRes.ok && groupsRes.groups.length > 0) {
+                    html += '<div class="search-section-title">👥 Groupes</div>';
+                    groupsRes.groups.slice(0, 5).forEach(function (g) {
+                        html += `
+                            <a href="/groups/${g.id}" class="search-item">
+                                <div class="search-item-avatar-group">👥</div>
+                                <div class="search-item-info">
+                                    <div class="search-item-name">${Sukima.escapeHtml(g.name)}</div>
+                                    <div class="search-item-sub">${g.members_count} membres</div>
+                                </div>
+                            </a>
+                        `;
+                    });
+                }
+
+                if (!html) {
+                    html = '<div class="search-empty">Aucun résultat</div>';
+                }
+
+                results.innerHTML = html;
+            } catch (e) {
+                results.innerHTML = '<div class="search-empty">Erreur de recherche</div>';
+            }
+        }, 300);
+    });
+};
+
+Sukima.init = function () {
     this.loadAuth();
     this.setActiveNav();
     this.initLogout();
+    this.initSearch();
+
+    const navbar = document.getElementById('main-navbar');
+    const content = document.getElementById('main-content');
 
     if (this.isLoggedIn()) {
-        const navbar = document.getElementById('main-navbar');
-        const content = document.getElementById('main-content');
         if (navbar) navbar.classList.remove('hidden');
         if (content) content.style.paddingTop = '72px';
+        this.updateNavAvatar();
         this.updateNavBadges();
-        setInterval(function () { Nexa.updateNavBadges(); }, 30000);
+        setInterval(function () { Sukima.updateNavBadges(); }, 30000);
     } else {
-        const content = document.getElementById('main-content');
         if (content) content.style.paddingTop = '0';
     }
 };
+
+window.Nexa = Sukima;
+window.Sukima = Sukima;
+
+document.addEventListener('DOMContentLoaded', function () {
+    Sukima.init();
+});
