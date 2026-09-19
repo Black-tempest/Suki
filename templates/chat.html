@@ -1,24 +1,38 @@
 {% extends "base.html" %}
 
-{% block title %}Messages — Nexa{% endblock %}
+{% block title %}Messages — Sukima{% endblock %}
 
 {% block content %}
 <div class="chat-layout">
     <aside class="chat-sidebar">
-        <div class="chat-sidebar-header">
+        <div class="chat-sidebar-top">
             <h2>Messages</h2>
+            <button id="new-chat-btn" class="icon-btn" title="Nouveau message">➕</button>
         </div>
 
         <div class="chat-search">
-            <input
-                type="text"
-                id="chat-search-input"
-                placeholder="Rechercher un utilisateur..."
-            >
+            <div class="input-wrap">
+                <span class="input-icon">🔍</span>
+                <input
+                    type="text"
+                    id="chat-search-input"
+                    placeholder="Rechercher..."
+                    autocomplete="off"
+                >
+            </div>
             <div id="chat-search-results" class="chat-search-results hidden"></div>
         </div>
 
+        <div class="chat-tabs">
+            <button class="chat-tab active" data-tab="conversations">💬 Messages</button>
+            <button class="chat-tab" data-tab="groups">👥 Groupes</button>
+        </div>
+
         <div id="conversations-list" class="conversations-list">
+            <div class="loader-small">Chargement...</div>
+        </div>
+
+        <div id="groups-chat-list" class="conversations-list hidden">
             <div class="loader-small">Chargement...</div>
         </div>
     </aside>
@@ -27,15 +41,19 @@
         <div class="chat-empty" id="chat-empty">
             <div class="chat-empty-icon">💬</div>
             <h2>Sélectionne une conversation</h2>
-            <p>Choisis un contact dans la liste ou recherche un utilisateur.</p>
+            <p>Choisis un contact dans la liste ou lance une nouvelle discussion.</p>
         </div>
 
         <div class="chat-window hidden" id="chat-window">
             <header class="chat-header">
+                <button class="icon-btn chat-back-btn" id="chat-back-btn">←</button>
                 <img id="chat-header-avatar" class="avatar" src="" alt="">
                 <div class="chat-header-info">
                     <a id="chat-header-name" class="chat-header-name" href="#">...</a>
-                    <span id="chat-header-status" class="chat-header-status">en ligne</span>
+                    <span id="chat-header-status" class="chat-header-status">Actif récemment</span>
+                </div>
+                <div class="chat-header-actions">
+                    <button class="icon-btn" id="chat-view-profile" title="Voir le profil">👤</button>
                 </div>
             </header>
 
@@ -48,14 +66,18 @@
             </div>
 
             <form id="message-form" class="message-form">
-                <input
-                    type="text"
-                    id="message-input"
-                    placeholder="Écris un message..."
-                    autocomplete="off"
-                    maxlength="5000"
-                >
-                <button type="submit" class="btn btn-primary" id="send-btn">Envoyer</button>
+                <div class="message-input-wrap">
+                    <input
+                        type="text"
+                        id="message-input"
+                        placeholder="Écris un message..."
+                        autocomplete="off"
+                        maxlength="5000"
+                    >
+                </div>
+                <button type="submit" class="btn btn-primary" id="send-btn">
+                    <span>Envoyer</span>
+                </button>
             </form>
         </div>
     </main>
