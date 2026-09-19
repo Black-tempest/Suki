@@ -1,47 +1,64 @@
 {% extends "base.html" %}
 
-{% block title %}Connexion — Nexa{% endblock %}
+{% block title %}Connexion — Sukima{% endblock %}
 
 {% block content %}
 <div class="auth-page">
+    <div class="auth-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
     <div class="auth-card">
         <div class="auth-header">
             <div class="auth-logo">💬</div>
-            <h1>Connexion</h1>
-            <p>Ravi de te revoir sur Nexa</p>
+            <h1>Bon retour</h1>
+            <p>Reconnecte-toi à Sukima</p>
         </div>
 
         <form id="login-form" class="auth-form">
             <div class="form-group">
                 <label for="username">Nom d'utilisateur ou email</label>
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    placeholder="ex: raijin ou toi@email.com"
-                    required
-                    autocomplete="username"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">👤</span>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="raijin ou toi@email.com"
+                        required
+                        autocomplete="username"
+                    >
+                </div>
             </div>
 
             <div class="form-group">
                 <label for="password">Mot de passe</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="••••••••"
-                    required
-                    autocomplete="current-password"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">🔒</span>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="••••••••"
+                        required
+                        autocomplete="current-password"
+                    >
+                    <button type="button" class="input-toggle" id="toggle-password">👁️</button>
+                </div>
             </div>
 
             <div id="login-error" class="form-error hidden"></div>
 
-            <button type="submit" class="btn btn-primary btn-block" id="login-submit">
-                Se connecter
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-submit">
+                <span class="btn-text">Se connecter</span>
+                <span class="btn-arrow">→</span>
             </button>
         </form>
+
+        <div class="auth-divider">
+            <span>ou</span>
+        </div>
 
         <div class="auth-footer">
             <p>Pas encore de compte ? <a href="/register">Créer un compte</a></p>
@@ -62,7 +79,7 @@ document.getElementById('login-form').addEventListener('submit', async function 
 
     err.classList.add('hidden');
     btn.disabled = true;
-    btn.textContent = 'Connexion...';
+    btn.querySelector('.btn-text').textContent = 'Connexion...';
 
     try {
         const res = await fetch('/api/auth/login', {
@@ -77,12 +94,12 @@ document.getElementById('login-form').addEventListener('submit', async function 
             err.textContent = data.error || 'Erreur de connexion';
             err.classList.remove('hidden');
             btn.disabled = false;
-            btn.textContent = 'Se connecter';
+            btn.querySelector('.btn-text').textContent = 'Se connecter';
             return;
         }
 
-        localStorage.setItem('nexa_token', data.token);
-        localStorage.setItem('nexa_user', JSON.stringify(data.user));
+        localStorage.setItem('sukima_token', data.token);
+        localStorage.setItem('sukima_user', JSON.stringify(data.user));
 
         showToast('Connexion réussie ✨', 'success');
         setTimeout(function () {
@@ -92,7 +109,18 @@ document.getElementById('login-form').addEventListener('submit', async function 
         err.textContent = 'Erreur réseau';
         err.classList.remove('hidden');
         btn.disabled = false;
-        btn.textContent = 'Se connecter';
+        btn.querySelector('.btn-text').textContent = 'Se connecter';
+    }
+});
+
+document.getElementById('toggle-password').addEventListener('click', function () {
+    const input = document.getElementById('password');
+    if (input.type === 'password') {
+        input.type = 'text';
+        this.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        this.textContent = '👁️';
     }
 });
 </script>
