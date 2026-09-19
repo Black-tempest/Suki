@@ -1,13 +1,15 @@
 let socket = null;
 let currentChatUser = null;
+let currentChatType = 'private';
+let currentGroupId = null;
 let typingTimeout = null;
 
-function messageHtml(msg, isMe) {
+function messageHtml(msg, isMe, type) {
     const cls = isMe ? 'message me' : 'message';
     return `
         <div class="${cls}" data-msg-id="${msg.id}">
-            <div class="message-bubble">${Nexa.escapeHtml(msg.content)}</div>
-            <span class="message-time">${Nexa.timeAgo(msg.created_at)}</span>
+            <div class="message-bubble">${Sukima.escapeHtml(msg.content)}</div>
+            <span class="message-time">${Sukima.timeAgo(msg.created_at)}</span>
         </div>
     `;
 }
@@ -20,14 +22,27 @@ function conversationHtml(conv) {
 
     return `
         <div class="conversation ${active}" data-user-id="${u.id}">
-            <img class="avatar" src="${Nexa.avatarUrl(u)}" alt="">
+            <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
             <div class="conversation-info">
-                <div class="conversation-name">${Nexa.escapeHtml(u.display_name || u.username)}</div>
-                <div class="conversation-last">${Nexa.escapeHtml(last.content || 'Nouvelle conversation')}</div>
+                <div class="conversation-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                <div class="conversation-last">${Sukima.escapeHtml(last.content || 'Nouvelle conversation')}</div>
             </div>
             <div class="conversation-meta">
-                <div class="conversation-time">${Nexa.timeAgo(last.created_at)}</div>
+                <div class="conversation-time">${Sukima.timeAgo(last.created_at)}</div>
                 ${unread}
+            </div>
+        </div>
+    `;
+}
+
+function groupChatHtml(group) {
+    const active = currentGroupId && currentGroupId === group.id ? 'active' : '';
+    return `
+        <div class="conversation ${active}" data-group-id="${group.id}">
+            <div class="conversation-avatar-group">👥</div>
+            <div class="conversation-info">
+                <div class="conversation-name">${Sukima.escapeHtml(group.name)}</div>
+                <div class="conversation-last">${group.members_count} membres</div>
             </div>
         </div>
     `;
@@ -38,9 +53,14 @@ async function loadConversations() {
     if (!container) return;
 
     try {
-        const data = await Nexa.get('/api/chat/conversations');
+        const data = await Sukima.get('/api/chat/conversations');
         if (!data.ok || data.conversations.length === 0) {
-            container.innerHTML = '<div class="loader-small">Aucune conversation</div>';
+            container.innerHTML = `
+                <div class="empty-mini">
+                    <div class="empty-mini-icon">💬</div>
+                    <div>Aucune conversation</div>
+                </div>
+            `;
             return;
         }
         container.innerHTML = data.conversations.map(conversationHtml).join('');
@@ -48,7 +68,7 @@ async function loadConversations() {
         container.querySelectorAll('.conversation').forEach(function (el) {
             el.addEventListener('click', function () {
                 const uid = parseInt(el.getAttribute('data-user-id'));
-                openChat(uid);
+                openPrivateChat(uid);
             });
         });
     } catch (e) {
@@ -56,9 +76,40 @@ async function loadConversations() {
     }
 }
 
-async function openChat(userId) {
+async function loadGroupsForChat() {
+    const container = document.getElementById('groups-chat-list');
+    if (!container) return;
+
     try {
-        const data = await Nexa.get('/api/chat/with/' + userId);
+        const data = await Sukima.get('/api/groups?mine=1');
+        if (!data.ok || data.groups.length === 0) {
+            container.innerHTML = `
+                <div class="empty-mini">
+                    <div class="empty-mini-icon">👥</div>
+                    <div>Aucun groupe rejoint</div>
+                </div>
+            `;
+            return;
+        }
+        container.innerHTML = data.groups.map(groupChatHtml).join('');
+
+        container.querySelectorAll('.conversation').forEach(function (el) {
+            el.addEventListener('click', function () {
+                const gid = parseInt(el.getAttribute('data-group-id'));
+                openGroupChat(gid);
+            });
+        });
+    } catch (e) {
+        container.innerHTML = '<div class="loader-small">Erreur</div>';
+    }
+}
+
+async function openPrivateChat(userId) {
+    currentChatType = 'private';
+    currentGroupId = null;
+
+    try {
+        const data = await Sukima.get('/api/chat/with/' + userId);
         if (!data.ok) {
             showToast('Erreur de chargement', 'error');
             return;
@@ -69,17 +120,22 @@ async function openChat(userId) {
         document.getElementById('chat-empty').classList.add('hidden');
         document.getElementById('chat-window').classList.remove('hidden');
 
-        document.getElementById('chat-header-avatar').src = Nexa.avatarUrl(currentChatUser);
+        document.getElementById('chat-header-avatar').src = Sukima.avatarUrl(currentChatUser);
         const nameLink = document.getElementById('chat-header-name');
         nameLink.textContent = currentChatUser.display_name || currentChatUser.username;
         nameLink.href = '/profile/' + currentChatUser.username;
+        document.getElementById('chat-header-status').textContent = 'Actif récemment';
+
+        if (socket) {
+            socket.emit('join_private', { with_user: userId });
+        }
 
         const container = document.getElementById('messages-container');
         if (data.messages.length === 0) {
             container.innerHTML = '<div class="loader-small">Aucun message. Dis bonjour !</div>';
         } else {
             container.innerHTML = data.messages.map(function (m) {
-                return messageHtml(m, m.from_user === Nexa.user.id);
+                return messageHtml(m, m.from_user === Sukima.user.id, 'private');
             }).join('');
         }
 
@@ -92,30 +148,93 @@ async function openChat(userId) {
             }
         });
 
-        Nexa.updateNavBadges();
+        Sukima.updateNavBadges();
     } catch (e) {
         showToast('Erreur réseau', 'error');
     }
 }
 
-function appendMessage(msg) {
+async function openGroupChat(groupId) {
+    currentChatType = 'group';
+    currentGroupId = groupId;
+    currentChatUser = null;
+
+    try {
+        const gInfo = await Sukima.get('/api/groups/' + groupId);
+        if (!gInfo.ok) {
+            showToast('Erreur', 'error');
+            return;
+        }
+
+        const group = gInfo.group;
+
+        document.getElementById('chat-empty').classList.add('hidden');
+        document.getElementById('chat-window').classList.remove('hidden');
+
+        const avatarEl = document.getElementById('chat-header-avatar');
+        avatarEl.src = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+            '<rect fill="#7c5cff" width="100" height="100"/>' +
+            '<text x="50" y="66" font-size="50" text-anchor="middle" fill="white" font-family="Arial">👥</text>' +
+            '</svg>'
+        );
+
+        const nameLink = document.getElementById('chat-header-name');
+        nameLink.textContent = group.name;
+        nameLink.href = '/groups/' + groupId;
+        document.getElementById('chat-header-status').textContent = group.members_count + ' membres';
+
+        if (socket) {
+            socket.emit('join_group', { group_id: groupId });
+        }
+
+        const data = await Sukima.get('/api/groups/' + groupId + '/messages?limit=100');
+        const container = document.getElementById('messages-container');
+        if (data.ok && data.messages.length === 0) {
+            container.innerHTML = '<div class="loader-small">Aucun message. Sois le premier !</div>';
+        } else if (data.ok) {
+            container.innerHTML = data.messages.map(function (m) {
+                return messageHtml(m, m.user_id === Sukima.user.id, 'group');
+            }).join('');
+        }
+
+        container.scrollTop = container.scrollHeight;
+
+        document.querySelectorAll('.conversation').forEach(function (el) {
+            el.classList.remove('active');
+            if (parseInt(el.getAttribute('data-group-id')) === groupId) {
+                el.classList.add('active');
+            }
+        });
+    } catch (e) {
+        showToast('Erreur réseau', 'error');
+    }
+}
+
+function appendMessage(msg, type) {
     const container = document.getElementById('messages-container');
     if (!container) return;
 
-    const isMe = msg.from_user === Nexa.user.id;
-    const isCurrent = currentChatUser && (
-        (isMe && msg.to_user === currentChatUser.id) ||
-        (!isMe && msg.from_user === currentChatUser.id)
-    );
+    let isMe, isCurrent;
+
+    if (type === 'private') {
+        isMe = msg.from_user === Sukima.user.id;
+        isCurrent = currentChatUser && currentChatType === 'private' && (
+            (isMe && msg.to_user === currentChatUser.id) ||
+            (!isMe && msg.from_user === currentChatUser.id)
+        );
+    } else {
+        isMe = msg.user_id === Sukima.user.id;
+        isCurrent = currentChatType === 'group' && msg.group_id === currentGroupId;
+    }
 
     if (!isCurrent) return;
-
     if (container.querySelector('[data-msg-id="' + msg.id + '"]')) return;
 
     const emptyLoader = container.querySelector('.loader-small');
     if (emptyLoader) emptyLoader.remove();
 
-    container.insertAdjacentHTML('beforeend', messageHtml(msg, isMe));
+    container.insertAdjacentHTML('beforeend', messageHtml(msg, isMe, type));
     container.scrollTop = container.scrollHeight;
 }
 
@@ -126,28 +245,41 @@ function initSocket() {
     }
 
     socket = io({
-        auth: { token: Nexa.token }
+        auth: { token: Sukima.token }
     });
 
     socket.on('connect', function () {
-        console.log('Socket connected');
+        console.log('[Socket] connected');
     });
 
     socket.on('private_message', function (data) {
-        appendMessage(data.message);
+        appendMessage(data.message, 'private');
         loadConversations();
-        Nexa.updateNavBadges();
+        Sukima.updateNavBadges();
     });
 
     socket.on('private_message_sent', function (data) {
-        appendMessage(data.message);
+        appendMessage(data.message, 'private');
         loadConversations();
     });
 
+    socket.on('group_message', function (data) {
+        appendMessage(data.message, 'group');
+    });
+
     socket.on('typing', function (data) {
-        if (!currentChatUser) return;
-        if (data.type === 'private' && data.from_user === currentChatUser.id) {
-            const indicator = document.getElementById('typing-indicator');
+        const indicator = document.getElementById('typing-indicator');
+        if (!indicator) return;
+
+        let show = false;
+
+        if (data.type === 'private' && currentChatType === 'private' && currentChatUser) {
+            if (data.from_user === currentChatUser.id) show = true;
+        } else if (data.type === 'group' && currentChatType === 'group') {
+            if (data.group_id === currentGroupId && data.from_user !== Sukima.user.id) show = true;
+        }
+
+        if (show) {
             indicator.classList.remove('hidden');
             clearTimeout(typingTimeout);
             typingTimeout = setTimeout(function () {
@@ -157,7 +289,7 @@ function initSocket() {
     });
 
     socket.on('disconnect', function () {
-        console.log('Socket disconnected');
+        console.log('[Socket] disconnected');
     });
 }
 
@@ -168,25 +300,40 @@ function initMessageForm() {
 
     form.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (!currentChatUser || !socket) return;
+        if (!socket) return;
 
         const content = input.value.trim();
         if (!content) return;
 
-        socket.emit('private_message', {
-            to_user: currentChatUser.id,
-            content: content
-        });
+        if (currentChatType === 'private' && currentChatUser) {
+            socket.emit('private_message', {
+                to_user: currentChatUser.id,
+                content: content
+            });
+        } else if (currentChatType === 'group' && currentGroupId) {
+            socket.emit('group_message', {
+                group_id: currentGroupId,
+                content: content
+            });
+        }
 
         input.value = '';
     });
 
     input.addEventListener('input', function () {
-        if (!currentChatUser || !socket) return;
-        socket.emit('typing', {
-            type: 'private',
-            to_user: currentChatUser.id
-        });
+        if (!socket) return;
+
+        if (currentChatType === 'private' && currentChatUser) {
+            socket.emit('typing', {
+                type: 'private',
+                to_user: currentChatUser.id
+            });
+        } else if (currentChatType === 'group' && currentGroupId) {
+            socket.emit('typing', {
+                type: 'group',
+                group_id: currentGroupId
+            });
+        }
     });
 }
 
@@ -208,7 +355,7 @@ function initSearch() {
 
         searchTimeout = setTimeout(async function () {
             try {
-                const data = await Nexa.get('/api/search/users?q=' + encodeURIComponent(q));
+                const data = await Sukima.get('/api/search/users?q=' + encodeURIComponent(q));
                 if (!data.ok || data.users.length === 0) {
                     results.innerHTML = '<div class="loader-small">Aucun résultat</div>';
                     results.classList.remove('hidden');
@@ -218,10 +365,10 @@ function initSearch() {
                 results.innerHTML = data.users.map(function (u) {
                     return `
                         <div class="search-result" data-user-id="${u.id}">
-                            <img class="avatar" src="${Nexa.avatarUrl(u)}" alt="">
+                            <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
                             <div class="suggestion-info">
-                                <div class="suggestion-name">${Nexa.escapeHtml(u.display_name || u.username)}</div>
-                                <div class="suggestion-username">@${Nexa.escapeHtml(u.username)}</div>
+                                <div class="suggestion-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                                <div class="suggestion-username">@${Sukima.escapeHtml(u.username)}</div>
                             </div>
                         </div>
                     `;
@@ -234,7 +381,7 @@ function initSearch() {
                         const uid = parseInt(el.getAttribute('data-user-id'));
                         results.classList.add('hidden');
                         input.value = '';
-                        openChat(uid);
+                        openPrivateChat(uid);
                     });
                 });
             } catch (e) {}
@@ -248,13 +395,71 @@ function initSearch() {
     });
 }
 
+function initTabs() {
+    document.querySelectorAll('.chat-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.chat-tab').forEach(function (b) {
+                b.classList.remove('active');
+            });
+            btn.classList.add('active');
+
+            const tab = btn.getAttribute('data-tab');
+            const convList = document.getElementById('conversations-list');
+            const groupList = document.getElementById('groups-chat-list');
+
+            if (tab === 'conversations') {
+                convList.classList.remove('hidden');
+                groupList.classList.add('hidden');
+                loadConversations();
+            } else {
+                convList.classList.add('hidden');
+                groupList.classList.remove('hidden');
+                loadGroupsForChat();
+            }
+        });
+    });
+}
+
+function initBackButton() {
+    const btn = document.getElementById('chat-back-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+        document.getElementById('chat-window').classList.add('hidden');
+        document.getElementById('chat-empty').classList.remove('hidden');
+        currentChatUser = null;
+        currentGroupId = null;
+    });
+}
+
+function initViewProfile() {
+    const btn = document.getElementById('chat-view-profile');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+        if (currentChatUser) {
+            window.location.href = '/profile/' + currentChatUser.username;
+        } else if (currentGroupId) {
+            window.location.href = '/groups/' + currentGroupId;
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
-    if (!Nexa.isLoggedIn()) {
+    if (!Sukima.isLoggedIn()) {
         window.location.href = '/login';
         return;
     }
+
     loadConversations();
     initSocket();
     initMessageForm();
     initSearch();
+    initTabs();
+    initBackButton();
+    initViewProfile();
+
+    const params = new URLSearchParams(window.location.search);
+    const userId = params.get('user');
+    if (userId) {
+        openPrivateChat(parseInt(userId));
+    }
 });
