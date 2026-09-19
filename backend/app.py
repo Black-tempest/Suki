@@ -14,6 +14,7 @@ from chat import chat
 from posts import posts
 from groups import groups_bp
 from profile import profile
+from uploads import uploads
 from sockets import socketio
 
 
@@ -31,6 +32,7 @@ app = Flask(
 
 app.config["SECRET_KEY"] = os.environ.get("SUKIMA_SECRET", "sukima-dev-secret-change-me")
 app.config["JSON_SORT_KEYS"] = False
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
 CORS(app, supports_credentials=True)
 
@@ -40,6 +42,7 @@ app.register_blueprint(chat)
 app.register_blueprint(posts)
 app.register_blueprint(groups_bp)
 app.register_blueprint(profile)
+app.register_blueprint(uploads)
 
 
 def session_user():
@@ -72,6 +75,16 @@ def page_register():
 @app.route("/feed", methods=["GET"])
 def page_feed():
     return render_template("feed.html")
+
+
+@app.route("/posts", methods=["GET"])
+def page_posts():
+    return render_template("posts.html")
+
+
+@app.route("/videos", methods=["GET"])
+def page_videos():
+    return render_template("videos.html")
 
 
 @app.route("/chat", methods=["GET"])
@@ -109,6 +122,11 @@ def not_found(e):
     if request.path.startswith("/api/"):
         return jsonify({"ok": False, "error": "Not found"}), 404
     return render_template("404.html"), 404
+
+
+@app.errorhandler(413)
+def too_large(e):
+    return jsonify({"ok": False, "error": "File too large"}), 413
 
 
 @app.errorhandler(500)
