@@ -2,14 +2,14 @@ let currentTab = 'all';
 let currentUser = null;
 
 function groupHtml(group) {
-    const isPrivate = group.is_private ? '<span class="group-private-badge">PRIVÉ</span>' : '';
+    const isPrivate = group.is_private ? '<span class="group-private-badge">🔒 PRIVÉ</span>' : '';
     const isMember = group.is_member;
     const myRole = group.my_role;
 
     let actionBtn = '';
     if (isMember) {
         if (myRole === 'owner') {
-            actionBtn = '<button class="btn btn-outline btn-sm" data-action="open">Ouvrir</button>';
+            actionBtn = '<button class="btn btn-primary btn-sm" data-action="open">Ouvrir</button>';
         } else {
             actionBtn = '<button class="btn btn-outline btn-sm" data-action="open">Ouvrir</button>';
         }
@@ -19,15 +19,18 @@ function groupHtml(group) {
 
     return `
         <div class="group-card" data-group-id="${group.id}">
-            <div class="group-cover">👥</div>
+            <div class="group-cover">
+                <span class="group-cover-icon">👥</span>
+                <div class="group-cover-glow"></div>
+            </div>
             <div class="group-body">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                    <div class="group-name">${Nexa.escapeHtml(group.name)}</div>
+                <div class="group-title-row">
+                    <div class="group-name">${Sukima.escapeHtml(group.name)}</div>
                     ${isPrivate}
                 </div>
-                <div class="group-desc">${Nexa.escapeHtml(group.description || 'Aucune description')}</div>
+                <div class="group-desc">${Sukima.escapeHtml(group.description || 'Aucune description')}</div>
                 <div class="group-meta">
-                    <span>👤 ${group.members_count} membres</span>
+                    <span class="group-members">👤 ${group.members_count} membres</span>
                     ${actionBtn}
                 </div>
             </div>
@@ -50,19 +53,25 @@ async function loadGroups() {
     }
 
     try {
-        const data = await Nexa.get(url);
+        const data = await Sukima.get(url);
         if (!data.ok) {
-            container.innerHTML = '<div class="loader">Erreur de chargement</div>';
+            container.innerHTML = '<div class="empty-state">❌ Erreur de chargement</div>';
             return;
         }
         if (data.groups.length === 0) {
-            container.innerHTML = '<div class="loader">Aucun groupe pour le moment</div>';
+            container.innerHTML = `
+                <div class="empty-state" style="grid-column:1/-1">
+                    <div class="empty-icon">👥</div>
+                    <div class="empty-title">Aucun groupe</div>
+                    <div class="empty-sub">${currentTab === 'mine' ? 'Rejoins ou crée ton premier groupe !' : 'Sois le premier à créer un groupe !'}</div>
+                </div>
+            `;
             return;
         }
         container.innerHTML = data.groups.map(groupHtml).join('');
         attachGroupHandlers();
     } catch (e) {
-        container.innerHTML = '<div class="loader">Erreur réseau</div>';
+        container.innerHTML = '<div class="empty-state">❌ Erreur réseau</div>';
     }
 }
 
@@ -74,15 +83,30 @@ function attachGroupHandlers() {
         if (joinBtn) {
             joinBtn.addEventListener('click', async function (e) {
                 e.stopPropagation();
+                joinBtn.disabled = true;
+                joinBtn.textContent = 'Rejoint...';
                 try {
-                    const res = await Nexa.post('/api/groups/' + groupId + '/join');
+                    const res = await Sukima.post('/api/groups/' + groupId + '/join');
                     if (res.ok) {
                         showToast('Groupe rejoint ✅', 'success');
                         loadGroups();
                     } else {
                         showToast(res.error || 'Erreur', 'error');
+                        joinBtn.disabled = false;
+                        joinBtn.textContent = 'Rejoindre';
                     }
-                } catch (e) {}
+                } catch (e) {
+                    joinBtn.disabled = false;
+                    joinBtn.textContent = 'Rejoindre';
+                }
+            });
+        }
+
+        const openBtn = card.querySelector('[data-action="open"]');
+        if (openBtn) {
+            openBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                window.location.href = '/groups/' + groupId;
             });
         }
 
@@ -147,6 +171,7 @@ function initCreateModal() {
             const isPrivate = document.getElementById('group-private').checked;
             const err = document.getElementById('create-group-error');
             const submitBtn = document.getElementById('submit-create');
+            const btnText = submitBtn.querySelector('.btn-text');
 
             err.classList.add('hidden');
 
@@ -157,10 +182,10 @@ function initCreateModal() {
             }
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Création...';
+            if (btnText) btnText.textContent = 'Création...';
 
             try {
-                const res = await Nexa.post('/api/groups', {
+                const res = await Sukima.post('/api/groups', {
                     name: name,
                     description: description,
                     is_private: isPrivate
@@ -186,19 +211,19 @@ function initCreateModal() {
             }
 
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Créer';
+            if (btnText) btnText.textContent = 'Créer';
         });
     }
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
-    if (!Nexa.isLoggedIn()) {
+    if (!Sukima.isLoggedIn()) {
         window.location.href = '/login';
         return;
     }
 
     try {
-        const me = await Nexa.get('/api/profile/me');
+        const me = await Sukima.get('/api/profile/me');
         if (me.ok) currentUser = me.profile;
     } catch (e) {}
 
