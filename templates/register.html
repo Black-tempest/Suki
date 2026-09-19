@@ -1,75 +1,99 @@
 {% extends "base.html" %}
 
-{% block title %}Inscription — Nexa{% endblock %}
+{% block title %}Inscription — Sukima{% endblock %}
 
 {% block content %}
 <div class="auth-page">
+    <div class="auth-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
     <div class="auth-card">
         <div class="auth-header">
             <div class="auth-logo">✨</div>
-            <h1>Créer un compte</h1>
-            <p>Rejoins Nexa en quelques secondes</p>
+            <h1>Rejoins Sukima</h1>
+            <p>Crée ton compte en quelques secondes</p>
         </div>
 
         <form id="register-form" class="auth-form">
             <div class="form-group">
                 <label for="username">Nom d'utilisateur</label>
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    placeholder="ex: raijin"
-                    required
-                    minlength="3"
-                    maxlength="30"
-                    pattern="[A-Za-z0-9._-]+"
-                    autocomplete="username"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">@</span>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="raijin"
+                        required
+                        minlength="3"
+                        maxlength="30"
+                        pattern="[A-Za-z0-9._-]+"
+                        autocomplete="username"
+                    >
+                </div>
                 <small class="form-hint">3-30 caractères, lettres, chiffres, . _ -</small>
             </div>
 
             <div class="form-group">
                 <label for="display_name">Nom affiché</label>
-                <input
-                    type="text"
-                    id="display_name"
-                    name="display_name"
-                    placeholder="ex: Raijin Kaminari"
-                    maxlength="50"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">✏️</span>
+                    <input
+                        type="text"
+                        id="display_name"
+                        name="display_name"
+                        placeholder="Raijin Kaminari"
+                        maxlength="50"
+                    >
+                </div>
             </div>
 
             <div class="form-group">
                 <label for="email">Email</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="toi@email.com"
-                    required
-                    autocomplete="email"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">📧</span>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="toi@email.com"
+                        required
+                        autocomplete="email"
+                    >
+                </div>
             </div>
 
             <div class="form-group">
                 <label for="password">Mot de passe</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Au moins 6 caractères"
-                    required
-                    minlength="6"
-                    autocomplete="new-password"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">🔒</span>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Au moins 6 caractères"
+                        required
+                        minlength="6"
+                        autocomplete="new-password"
+                    >
+                    <button type="button" class="input-toggle" id="toggle-password">👁️</button>
+                </div>
+                <small class="form-hint">Minimum 6 caractères</small>
             </div>
 
             <div id="register-error" class="form-error hidden"></div>
 
-            <button type="submit" class="btn btn-primary btn-block" id="register-submit">
-                Créer mon compte
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-submit">
+                <span class="btn-text">Créer mon compte</span>
+                <span class="btn-arrow">→</span>
             </button>
         </form>
+
+        <div class="auth-divider">
+            <span>ou</span>
+        </div>
 
         <div class="auth-footer">
             <p>Déjà un compte ? <a href="/login">Se connecter</a></p>
@@ -93,7 +117,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
     err.classList.add('hidden');
     btn.disabled = true;
-    btn.textContent = 'Création...';
+    btn.querySelector('.btn-text').textContent = 'Création...';
 
     try {
         const res = await fetch('/api/auth/register', {
@@ -113,12 +137,12 @@ document.getElementById('register-form').addEventListener('submit', async functi
             err.textContent = data.error || 'Erreur lors de l\'inscription';
             err.classList.remove('hidden');
             btn.disabled = false;
-            btn.textContent = 'Créer mon compte';
+            btn.querySelector('.btn-text').textContent = 'Créer mon compte';
             return;
         }
 
-        localStorage.setItem('nexa_token', data.token);
-        localStorage.setItem('nexa_user', JSON.stringify(data.user));
+        localStorage.setItem('sukima_token', data.token);
+        localStorage.setItem('sukima_user', JSON.stringify(data.user));
 
         showToast('Compte créé 🎉', 'success');
         setTimeout(function () {
@@ -128,7 +152,18 @@ document.getElementById('register-form').addEventListener('submit', async functi
         err.textContent = 'Erreur réseau';
         err.classList.remove('hidden');
         btn.disabled = false;
-        btn.textContent = 'Créer mon compte';
+        btn.querySelector('.btn-text').textContent = 'Créer mon compte';
+    }
+});
+
+document.getElementById('toggle-password').addEventListener('click', function () {
+    const input = document.getElementById('password');
+    if (input.type === 'password') {
+        input.type = 'text';
+        this.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        this.textContent = '👁️';
     }
 });
 </script>
