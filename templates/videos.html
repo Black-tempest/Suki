@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Vidéos — Sukima{% endblock %}
+
+{% block content %}
+<div class="videos-layout">
+    <header class="videos-header">
+        <div class="videos-header-left">
+            <div class="section-badge">Vidéos</div>
+            <h1>🎬 Vidéos</h1>
+            <p>Toutes les vidéos partagées par la communauté</p>
+        </div>
+    </header>
+
+    <div id="videos-container" class="videos-grid">
+        <div class="loader">Chargement des vidéos...</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/videos.js') }}"></script>
+{% endblock %}
