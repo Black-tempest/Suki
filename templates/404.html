@@ -1,16 +1,23 @@
 {% extends "base.html" %}
 
-{% block title %}Page introuvable — Nexa{% endblock %}
+{% block title %}Page introuvable — Sukima{% endblock %}
 
 {% block content %}
 <div class="error-page">
+    <div class="error-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
     <div class="error-content">
         <div class="error-code">404</div>
         <h1>Page introuvable</h1>
         <p>Oups ! La page que tu cherches n'existe pas ou a été déplacée.</p>
         <div class="error-actions">
-            <a href="/feed" class="btn btn-primary">Retour à l'accueil</a>
-            <a href="/" class="btn btn-outline">Page d'accueil</a>
+            <a href="/feed" class="btn btn-primary btn-lg">
+                <span>Retour à l'accueil</span>
+            </a>
+            <a href="/" class="btn btn-ghost btn-lg">Page d'accueil</a>
         </div>
     </div>
 </div>
