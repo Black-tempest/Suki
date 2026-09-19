@@ -13,7 +13,8 @@ def public_user(u):
         "id": u["id"],
         "username": u["username"],
         "display_name": u.get("display_name"),
-        "avatar": u.get("avatar")
+        "avatar": u.get("avatar"),
+        "cover": u.get("cover")
     }
 
 
@@ -39,6 +40,11 @@ def enrich_post(post, current_uid=None):
     else:
         p["liked"] = False
 
+    if p.get("media_url"):
+        p["has_media"] = True
+    else:
+        p["has_media"] = False
+
     return p
 
 
@@ -50,36 +56,29 @@ def route_feed():
     limit = min(int(request.args.get("limit", 20)), 100)
     before = request.args.get("before")
     author_id = request.args.get("author")
+    media_type = request.args.get("media_type")
+
+    conditions = []
+    params = []
 
     if author_id:
-        if before:
-            rows = fetch_all("""
-                SELECT * FROM posts
-                WHERE user_id = ? AND created_at < ?
-                ORDER BY created_at DESC
-                LIMIT ?
-            """, (int(author_id), int(before), limit))
-        else:
-            rows = fetch_all("""
-                SELECT * FROM posts
-                WHERE user_id = ?
-                ORDER BY created_at DESC
-                LIMIT ?
-            """, (int(author_id), limit))
-    else:
-        if before:
-            rows = fetch_all("""
-                SELECT * FROM posts
-                WHERE created_at < ?
-                ORDER BY created_at DESC
-                LIMIT ?
-            """, (int(before), limit))
-        else:
-            rows = fetch_all("""
-                SELECT * FROM posts
-                ORDER BY created_at DESC
-                LIMIT ?
-            """, (limit,))
+        conditions.append("user_id = ?")
+        params.append(int(author_id))
+
+    if media_type:
+        conditions.append("media_type = ?")
+        params.append(media_type)
+
+    if before:
+        conditions.append("created_at < ?")
+        params.append(int(before))
+
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
+
+    query = "SELECT * FROM posts" + where + " ORDER BY created_at DESC LIMIT ?"
+    params.append(limit)
+
+    rows = fetch_all(query, tuple(params))
 
     result = [enrich_post(p, current_uid) for p in rows]
     return jsonify({"ok": True, "posts": result})
@@ -106,15 +105,19 @@ def route_create_post():
     try:
         data = request.get_json(force=True) or {}
         content = clean_text(data.get("content"), 5000)
-        image = data.get("image")
+        media_url = data.get("media_url")
+        media_type = data.get("media_type")
 
-        if not content:
-            return jsonify({"ok": False, "error": "Content is required"}), 400
+        if not content and not media_url:
+            return jsonify({"ok": False, "error": "Content or media required"}), 400
+
+        if media_type not in (None, "image", "video"):
+            media_type = None
 
         cur = execute("""
-            INSERT INTO posts (user_id, content, image, created_at)
-            VALUES (?, ?, ?, ?)
-        """, (user["id"], content, image, now_ms()))
+            INSERT INTO posts (user_id, content, media_url, media_type, created_at)
+            VALUES (?, ?, ?, ?, ?)
+        """, (user["id"], content, media_url, media_type, now_ms()))
 
         post_id = cur.lastrowid
         post = fetch_one("SELECT * FROM posts WHERE id = ?", (post_id,))
@@ -187,9 +190,6 @@ def route_like_post(post_id):
 
 @posts.route("/api/posts/<int:post_id>/comments", methods=["GET"])
 def route_get_comments(post_id):
-    user = get_current_user()
-    current_uid = user["id"] if user else None
-
     post = fetch_one("SELECT * FROM posts WHERE id = ?", (post_id,))
     if not post:
         return jsonify({"ok": False, "error": "Post not found"}), 404
