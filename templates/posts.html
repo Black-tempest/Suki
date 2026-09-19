@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Publications — Sukima{% endblock %}
+
+{% block content %}
+<div class="posts-layout">
+    <header class="posts-header">
+        <div class="posts-header-left">
+            <div class="section-badge">Découvrir</div>
+            <h1>Publications</h1>
+            <p>Toutes les publications de la communauté Sukima</p>
+        </div>
+    </header>
+
+    <div class="posts-toolbar">
+        <div class="posts-tabs">
+            <button class="tab-btn active" data-filter="all">🌍 Toutes</button>
+            <button class="tab-btn" data-filter="image">🖼️ Photos</button>
+            <button class="tab-btn" data-filter="video">🎬 Vidéos</button>
+        </div>
+    </div>
+
+    <div id="posts-container" class="posts-grid">
+        <div class="loader">Chargement des publications...</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/posts.js') }}"></script>
+{% endblock %}
