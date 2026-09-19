@@ -29,7 +29,7 @@ app = Flask(
     static_url_path="/static"
 )
 
-app.config["SECRET_KEY"] = os.environ.get("NEXA_SECRET", "nexa-dev-secret-change-me")
+app.config["SECRET_KEY"] = os.environ.get("SUKIMA_SECRET", "sukima-dev-secret-change-me")
 app.config["JSON_SORT_KEYS"] = False
 
 CORS(app, supports_credentials=True)
@@ -101,7 +101,7 @@ def page_profile_user(username):
 
 @app.route("/api/health", methods=["GET"])
 def route_health():
-    return jsonify({"ok": True, "status": "alive", "app": "Nexa"})
+    return jsonify({"ok": True, "status": "alive", "app": "Sukima"})
 
 
 @app.errorhandler(404)
@@ -122,7 +122,7 @@ def main():
     port = int(os.environ.get("PORT", 5000))
     host = "0.0.0.0"
 
-    log("Starting Nexa on " + host + ":" + str(port))
+    log("Starting Sukima on " + host + ":" + str(port))
 
     try:
         database.init()
