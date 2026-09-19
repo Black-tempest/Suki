@@ -6,7 +6,7 @@ from utils import log, now_ms
 DB_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
     "data",
-    "nexa.db"
+    "sukima.db"
 )
 
 _conn = None
