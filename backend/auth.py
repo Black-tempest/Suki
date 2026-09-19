@@ -20,7 +20,7 @@ def get_token_from_request():
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
         return auth_header[7:].strip()
-    return request.cookies.get("nexa_token")
+    return request.cookies.get("sukima_token")
 
 
 def get_current_user():
@@ -158,6 +158,9 @@ def route_update():
 
         if "avatar" in data:
             fields["avatar"] = str(data["avatar"]).strip()[:500]
+
+        if "cover" in data:
+            fields["cover"] = str(data["cover"]).strip()[:500]
 
         if "password" in data and data["password"]:
             if not is_valid_password(data["password"]):
