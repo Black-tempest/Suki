@@ -22,6 +22,15 @@ def get_conn():
     return _conn
 
 
+def _column_exists(cur, table, column):
+    cur.execute("PRAGMA table_info(" + table + ")")
+    rows = cur.fetchall()
+    for row in rows:
+        if row["name"] == column:
+            return True
+    return False
+
+
 def init():
     conn = get_conn()
     cur = conn.cursor()
@@ -34,6 +43,7 @@ def init():
             password_hash TEXT NOT NULL,
             display_name TEXT,
             avatar TEXT,
+            cover TEXT,
             bio TEXT DEFAULT '',
             created_at INTEGER
         )
@@ -66,6 +76,8 @@ def init():
             user_id INTEGER NOT NULL,
             content TEXT NOT NULL,
             image TEXT,
+            media_url TEXT,
+            media_type TEXT,
             created_at INTEGER,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
@@ -157,6 +169,18 @@ def init():
         )
     """)
 
+    if not _column_exists(cur, "users", "cover"):
+        cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
+        log("Added column users.cover")
+
+    if not _column_exists(cur, "posts", "media_url"):
+        cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
+        log("Added column posts.media_url")
+
+    if not _column_exists(cur, "posts", "media_type"):
+        cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
+        log("Added column posts.media_type")
+
     cur.execute("CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_pm_from ON private_messages(from_user)")
@@ -217,7 +241,7 @@ def create_user(username, email, password_hash, display_name):
 
 
 def update_user(uid, fields):
-    allowed = ["display_name", "avatar", "bio", "password_hash"]
+    allowed = ["display_name", "avatar", "cover", "bio", "password_hash"]
     sets = []
     values = []
     for k, v in fields.items():
