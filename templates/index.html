@@ -1,46 +1,87 @@
 {% extends "base.html" %}
 
-{% block title %}Nexa — Réseau social moderne{% endblock %}
+{% block title %}Sukima — Réseau social moderne{% endblock %}
 
 {% block content %}
 <div class="landing">
-    <div class="landing-hero">
-        <div class="hero-badge">✨ Nouveau réseau social</div>
+    <div class="landing-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <section class="landing-hero">
+        <div class="hero-badge">
+            <span class="badge-dot"></span>
+            Nouveau réseau social
+        </div>
+
         <h1 class="hero-title">
-            Bienvenue sur <span class="gradient-text">Nexa</span>
+            Bienvenue sur <span class="gradient-text">Sukima</span>
         </h1>
+
         <p class="hero-subtitle">
             Partage tes idées, discute avec tes amis, crée des groupes et reste connecté.
-            Le tout dans une interface moderne et rapide.
+            Le tout dans une interface moderne, rapide et sécurisée.
         </p>
 
         <div class="hero-actions">
-            <a href="/register" class="btn btn-primary btn-lg">Créer un compte</a>
-            <a href="/login" class="btn btn-outline btn-lg">Se connecter</a>
+            <a href="/register" class="btn btn-primary btn-lg">
+                Créer un compte
+                <span class="btn-arrow">→</span>
+            </a>
+            <a href="/login" class="btn btn-ghost btn-lg">Se connecter</a>
         </div>
 
-        <div class="hero-stats">
-            <div class="stat">
-                <div class="stat-value">∞</div>
-                <div class="stat-label">Publications</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">💬</div>
-                <div class="stat-label">Messages</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">👥</div>
-                <div class="stat-label">Groupes</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">⚡</div>
-                <div class="stat-label">Temps réel</div>
+        <div class="hero-preview">
+            <div class="preview-window">
+                <div class="preview-bar">
+                    <span class="dot dot-red"></span>
+                    <span class="dot dot-yellow"></span>
+                    <span class="dot dot-green"></span>
+                </div>
+                <div class="preview-body">
+                    <div class="preview-sidebar">
+                        <div class="preview-item active"></div>
+                        <div class="preview-item"></div>
+                        <div class="preview-item"></div>
+                        <div class="preview-item"></div>
+                    </div>
+                    <div class="preview-content">
+                        <div class="preview-card">
+                            <div class="preview-avatar"></div>
+                            <div class="preview-lines">
+                                <div class="preview-line w-60"></div>
+                                <div class="preview-line w-40"></div>
+                            </div>
+                        </div>
+                        <div class="preview-card">
+                            <div class="preview-avatar"></div>
+                            <div class="preview-lines">
+                                <div class="preview-line w-80"></div>
+                                <div class="preview-line w-50"></div>
+                            </div>
+                        </div>
+                        <div class="preview-card">
+                            <div class="preview-avatar"></div>
+                            <div class="preview-lines">
+                                <div class="preview-line w-70"></div>
+                                <div class="preview-line w-30"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="landing-features">
-        <h2 class="section-title">Tout ce dont tu as besoin</h2>
+    <section class="landing-features">
+        <div class="section-header">
+            <div class="section-badge">Fonctionnalités</div>
+            <h2 class="section-title">Tout ce dont tu as besoin</h2>
+            <p class="section-subtitle">Une plateforme complète, pensée pour toi</p>
+        </div>
+
         <div class="features-grid">
             <div class="feature-card">
                 <div class="feature-icon">📝</div>
@@ -65,24 +106,37 @@
             <div class="feature-card">
                 <div class="feature-icon">⚡</div>
                 <h3>Temps réel</h3>
-                <p>Messages instantanés grâce à WebSocket.</p>
+                <p>Messages instantanés grâce à la technologie WebSocket.</p>
             </div>
             <div class="feature-card">
                 <div class="feature-icon">🔒</div>
                 <h3>Sécurisé</h3>
-                <p>Mots de passe chiffrés, sessions protégées.</p>
+                <p>Mots de passe chiffrés, sessions protégées par token.</p>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="landing-cta">
-        <h2>Prêt à rejoindre Nexa ?</h2>
+    <section class="landing-cta">
+        <div class="cta-glow"></div>
+        <h2>Prêt à rejoindre Sukima ?</h2>
         <p>Crée ton compte gratuitement en moins d'une minute.</p>
-        <a href="/register" class="btn btn-primary btn-lg">Commencer maintenant</a>
-    </div>
+        <a href="/register" class="btn btn-primary btn-lg">
+            Commencer maintenant
+            <span class="btn-arrow">→</span>
+        </a>
+    </section>
 
     <footer class="landing-footer">
-        <p>© 2026 Nexa — Créé par <a href="https://github.com/Black-tempest" target="_blank">Raijin Kaminari</a></p>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">💬</span>
+                <span class="logo-text">Sukima</span>
+            </div>
+            <p class="footer-text">
+                © 2026 Sukima — Créé par
+                <a href="https://github.com/Black-tempest" target="_blank">Raijin Kaminari</a>
+            </p>
+        </div>
     </footer>
 </div>
 {% endblock %}
