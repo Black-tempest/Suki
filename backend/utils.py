@@ -7,7 +7,7 @@ from datetime import datetime
 
 def log(message):
     now = datetime.now().strftime("%H:%M:%S")
-    print("[" + now + "] [NEXA] " + str(message), flush=True)
+    print("[" + now + "] [SUKIMA] " + str(message), flush=True)
 
 
 def now_ms():
