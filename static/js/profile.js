@@ -10,7 +10,7 @@ function getUsernameFromUrl() {
 }
 
 function renderProfile(profile) {
-    document.title = (profile.display_name || profile.username) + ' — Nexa';
+    document.title = (profile.display_name || profile.username) + ' — Sukima';
 
     const avatar = document.getElementById('profile-avatar');
     const name = document.getElementById('profile-display-name');
@@ -21,11 +21,11 @@ function renderProfile(profile) {
     const statFollowers = document.getElementById('stat-followers-count');
     const statFollowing = document.getElementById('stat-following-count');
 
-    if (avatar) avatar.src = Nexa.avatarUrl(profile);
+    if (avatar) avatar.src = Sukima.avatarUrl(profile);
     if (name) name.textContent = profile.display_name || profile.username;
     if (username) username.textContent = '@' + profile.username;
-    if (bio) bio.textContent = profile.bio || '';
-    if (joined) joined.textContent = Nexa.formatDate(profile.created_at);
+    if (bio) bio.textContent = profile.bio || 'Aucune bio pour le moment';
+    if (joined) joined.textContent = Sukima.formatDate(profile.created_at);
     if (statPosts) statPosts.textContent = profile.posts_count;
     if (statFollowers) statFollowers.textContent = profile.followers_count;
     if (statFollowing) statFollowing.textContent = profile.following_count;
@@ -45,7 +45,8 @@ function renderProfile(profile) {
         if (messageBtn) messageBtn.classList.remove('hidden');
         if (followBtn) {
             followBtn.classList.remove('hidden');
-            followBtn.textContent = profile.is_following ? 'Ne plus suivre' : 'Suivre';
+            const span = followBtn.querySelector('span');
+            if (span) span.textContent = profile.is_following ? '✓ Suivi' : '➕ Suivre';
             followBtn.classList.toggle('btn-outline', profile.is_following);
             followBtn.classList.toggle('btn-primary', !profile.is_following);
         }
@@ -57,7 +58,7 @@ async function loadProfile() {
     const url = username ? '/api/profile/' + encodeURIComponent(username) : '/api/profile/me';
 
     try {
-        const data = await Nexa.get(url);
+        const data = await Sukima.get(url);
         if (!data.ok) {
             showToast('Profil introuvable', 'error');
             setTimeout(function () { window.location.href = '/feed'; }, 1500);
@@ -79,24 +80,27 @@ function postHtml(post) {
     return `
         <div class="post-card" data-post-id="${post.id}">
             <div class="post-header">
-                <img class="avatar" src="${Nexa.avatarUrl(author)}" alt="">
+                <img class="avatar" src="${Sukima.avatarUrl(author)}" alt="">
                 <div class="post-author">
-                    <a href="/profile/${Nexa.escapeHtml(author.username)}" class="post-author-name">${Nexa.escapeHtml(author.display_name || author.username)}</a>
-                    <span class="post-author-username">@${Nexa.escapeHtml(author.username)}</span>
+                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">${Sukima.escapeHtml(author.display_name || author.username)}</a>
+                    <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
                 </div>
-                <span class="post-date">${Nexa.timeAgo(post.created_at)}</span>
             </div>
-            <div class="post-content">${Nexa.escapeHtml(post.content)}</div>
-            ${post.image ? `<img src="${Nexa.escapeHtml(post.image)}" style="border-radius:12px;margin-bottom:15px;max-height:500px;object-fit:cover;width:100%">` : ''}
+            <div class="post-content">${Sukima.escapeHtml(post.content)}</div>
+            ${post.image ? `<img src="${Sukima.escapeHtml(post.image)}" class="post-image">` : ''}
             <div class="post-actions">
                 <button class="post-action ${liked}" data-action="like">
-                    ${likeIcon} <span class="like-count">${post.likes_count || 0}</span>
+                    <span>${likeIcon}</span>
+                    <span class="like-count">${post.likes_count || 0}</span>
                 </button>
                 <button class="post-action" data-action="comment">
-                    💬 <span>${post.comments_count || 0}</span>
+                    <span>💬</span>
+                    <span>${post.comments_count || 0}</span>
                 </button>
                 ${isOwnProfile ? `
-                    <button class="post-action" data-action="delete" style="margin-left:auto">🗑️</button>
+                    <button class="post-action post-action-delete" data-action="delete">
+                        <span>🗑️</span>
+                    </button>
                 ` : ''}
             </div>
             <div class="post-comments hidden" data-comments>
@@ -115,19 +119,25 @@ async function loadProfilePosts(userId) {
     if (!container) return;
 
     try {
-        const data = await Nexa.get('/api/posts?author=' + userId + '&limit=30');
+        const data = await Sukima.get('/api/posts?author=' + userId + '&limit=30');
         if (!data.ok) {
-            container.innerHTML = '<div class="loader">Erreur</div>';
+            container.innerHTML = '<div class="empty-state">❌ Erreur</div>';
             return;
         }
         if (data.posts.length === 0) {
-            container.innerHTML = '<div class="loader">Aucune publication</div>';
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📝</div>
+                    <div class="empty-title">Aucune publication</div>
+                    <div class="empty-sub">${isOwnProfile ? 'Publie ton premier post !' : 'Cet utilisateur n\'a rien publié'}</div>
+                </div>
+            `;
             return;
         }
         container.innerHTML = data.posts.map(postHtml).join('');
         attachPostHandlers();
     } catch (e) {
-        container.innerHTML = '<div class="loader">Erreur réseau</div>';
+        container.innerHTML = '<div class="empty-state">❌ Erreur réseau</div>';
     }
 }
 
@@ -139,15 +149,16 @@ function attachPostHandlers() {
         if (likeBtn) {
             likeBtn.addEventListener('click', async function () {
                 try {
-                    const res = await Nexa.post('/api/posts/' + postId + '/like');
+                    const res = await Sukima.post('/api/posts/' + postId + '/like');
                     if (res.ok) {
                         if (res.liked) {
                             likeBtn.classList.add('liked');
-                            likeBtn.innerHTML = '❤️ <span class="like-count">' + res.count + '</span>';
+                            likeBtn.querySelector('span:first-child').textContent = '❤️';
                         } else {
                             likeBtn.classList.remove('liked');
-                            likeBtn.innerHTML = '🤍 <span class="like-count">' + res.count + '</span>';
+                            likeBtn.querySelector('span:first-child').textContent = '🤍';
                         }
+                        likeBtn.querySelector('.like-count').textContent = res.count;
                     }
                 } catch (e) {}
             });
@@ -169,9 +180,11 @@ function attachPostHandlers() {
             deleteBtn.addEventListener('click', async function () {
                 if (!confirm('Supprimer cette publication ?')) return;
                 try {
-                    const res = await Nexa.del('/api/posts/' + postId);
+                    const res = await Sukima.del('/api/posts/' + postId);
                     if (res.ok) {
-                        card.remove();
+                        card.style.opacity = '0';
+                        card.style.transition = '0.3s';
+                        setTimeout(function () { card.remove(); }, 300);
                         showToast('Publication supprimée', 'success');
                     }
                 } catch (e) {}
@@ -187,7 +200,7 @@ function attachPostHandlers() {
                 if (!content) return;
 
                 try {
-                    const res = await Nexa.post('/api/posts/' + postId + '/comments', { content: content });
+                    const res = await Sukima.post('/api/posts/' + postId + '/comments', { content: content });
                     if (res.ok) {
                         input.value = '';
                         loadComments(postId, commentsBox.querySelector('.comments-list'));
@@ -201,7 +214,7 @@ function attachPostHandlers() {
 async function loadComments(postId, container) {
     container.innerHTML = '<div class="loader-small">Chargement...</div>';
     try {
-        const data = await Nexa.get('/api/posts/' + postId + '/comments');
+        const data = await Sukima.get('/api/posts/' + postId + '/comments');
         if (!data.ok || data.comments.length === 0) {
             container.innerHTML = '<div class="loader-small">Aucun commentaire</div>';
             return;
@@ -210,10 +223,10 @@ async function loadComments(postId, container) {
             const a = c.author || {};
             return `
                 <div class="comment">
-                    <img class="avatar" src="${Nexa.avatarUrl(a)}" alt="">
+                    <img class="avatar avatar-sm" src="${Sukima.avatarUrl(a)}" alt="">
                     <div class="comment-body">
-                        <div class="comment-author">${Nexa.escapeHtml(a.display_name || a.username)}</div>
-                        <div class="comment-text">${Nexa.escapeHtml(c.content)}</div>
+                        <div class="comment-author">${Sukima.escapeHtml(a.display_name || a.username)}</div>
+                        <div class="comment-text">${Sukima.escapeHtml(c.content)}</div>
                     </div>
                 </div>
             `;
@@ -232,17 +245,18 @@ function initFollowButton() {
 
         btn.disabled = true;
         try {
-            const res = await Nexa.post('/api/profile/' + profileUser.id + '/follow');
+            const res = await Sukima.post('/api/profile/' + profileUser.id + '/follow');
             if (res.ok) {
                 const followers = document.getElementById('stat-followers-count');
                 if (followers) followers.textContent = res.followers_count;
 
+                const span = btn.querySelector('span');
                 if (res.following) {
-                    btn.textContent = 'Ne plus suivre';
+                    if (span) span.textContent = '✓ Suivi';
                     btn.classList.remove('btn-primary');
                     btn.classList.add('btn-outline');
                 } else {
-                    btn.textContent = 'Suivre';
+                    if (span) span.textContent = '➕ Suivre';
                     btn.classList.remove('btn-outline');
                     btn.classList.add('btn-primary');
                 }
@@ -294,6 +308,7 @@ function initEditModal() {
             e.preventDefault();
             const err = document.getElementById('edit-profile-error');
             const submitBtn = document.getElementById('submit-edit');
+            const btnText = submitBtn.querySelector('.btn-text');
 
             err.classList.add('hidden');
 
@@ -307,15 +322,16 @@ function initEditModal() {
             if (password) body.password = password;
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Enregistrement...';
+            if (btnText) btnText.textContent = 'Enregistrement...';
 
             try {
-                const res = await Nexa.post('/api/auth/update', body);
+                const res = await Sukima.post('/api/auth/update', body);
                 if (res.ok) {
                     showToast('Profil mis à jour ✨', 'success');
                     profileUser = Object.assign(profileUser, res.user);
                     renderProfile(profileUser);
-                    Nexa.saveAuth(Nexa.token, res.user);
+                    Sukima.saveAuth(Sukima.token, res.user);
+                    Sukima.updateNavAvatar();
                     close();
                 } else {
                     err.textContent = res.error || 'Erreur';
@@ -327,7 +343,7 @@ function initEditModal() {
             }
 
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Enregistrer';
+            if (btnText) btnText.textContent = 'Enregistrer';
         });
     }
 }
@@ -355,24 +371,25 @@ function initFollowersModal() {
     async function showList(type) {
         if (!profileUser) return;
         modal.classList.remove('hidden');
-        title.textContent = type === 'followers' ? 'Abonnés' : 'Abonnements';
+        title.textContent = type === 'followers' ? '👥 Abonnés' : '➡️ Abonnements';
         list.innerHTML = '<div class="loader-small">Chargement...</div>';
 
         try {
             const url = '/api/profile/' + profileUser.id + '/' + type;
-            const data = await Nexa.get(url);
+            const data = await Sukima.get(url);
             if (!data.ok || data.users.length === 0) {
-                list.innerHTML = '<div class="loader-small">Aucun utilisateur</div>';
+                list.innerHTML = '<div class="empty-mini"><div class="empty-mini-icon">👤</div><div>Aucun utilisateur</div></div>';
                 return;
             }
             list.innerHTML = data.users.map(function (u) {
                 return `
-                    <a href="/profile/${Nexa.escapeHtml(u.username)}" class="suggestion" style="text-decoration:none;color:inherit">
-                        <img class="avatar" src="${Nexa.avatarUrl(u)}" alt="">
+                    <a href="/profile/${Sukima.escapeHtml(u.username)}" class="suggestion">
+                        <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
                         <div class="suggestion-info">
-                            <div class="suggestion-name">${Nexa.escapeHtml(u.display_name || u.username)}</div>
-                            <div class="suggestion-username">@${Nexa.escapeHtml(u.username)}</div>
+                            <div class="suggestion-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                            <div class="suggestion-username">@${Sukima.escapeHtml(u.username)}</div>
                         </div>
+                        <span class="suggestion-arrow">→</span>
                     </a>
                 `;
             }).join('');
@@ -390,7 +407,7 @@ function initFollowersModal() {
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
-    if (!Nexa.isLoggedIn()) {
+    if (!Sukima.isLoggedIn()) {
         window.location.href = '/login';
         return;
     }
