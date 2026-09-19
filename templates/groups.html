@@ -1,26 +1,36 @@
 {% extends "base.html" %}
 
-{% block title %}Groupes — Nexa{% endblock %}
+{% block title %}Groupes — Sukima{% endblock %}
 
 {% block content %}
 <div class="groups-layout">
     <header class="groups-header">
         <div class="groups-header-left">
+            <div class="section-badge">Communautés</div>
             <h1>Groupes</h1>
-            <p>Découvre, rejoins ou crée des groupes</p>
+            <p>Découvre, rejoins ou crée des groupes selon tes passions</p>
         </div>
-        <button id="create-group-btn" class="btn btn-primary">➕ Créer un groupe</button>
+        <button id="create-group-btn" class="btn btn-primary">
+            <span>➕ Créer un groupe</span>
+        </button>
     </header>
 
-    <div class="groups-tabs">
-        <button class="tab-btn active" data-tab="all">Tous</button>
-        <button class="tab-btn" data-tab="mine">Mes groupes</button>
-        <input
-            type="text"
-            id="groups-search"
-            class="groups-search-input"
-            placeholder="Rechercher un groupe..."
-        >
+    <div class="groups-toolbar">
+        <div class="groups-tabs">
+            <button class="tab-btn active" data-tab="all">🌍 Tous</button>
+            <button class="tab-btn" data-tab="mine">⭐ Mes groupes</button>
+        </div>
+        <div class="groups-search">
+            <div class="input-wrap">
+                <span class="input-icon">🔍</span>
+                <input
+                    type="text"
+                    id="groups-search"
+                    class="groups-search-input"
+                    placeholder="Rechercher un groupe..."
+                >
+            </div>
+        </div>
     </div>
 
     <div id="groups-list" class="groups-grid">
@@ -37,13 +47,16 @@
         <form id="create-group-form" class="modal-body">
             <div class="form-group">
                 <label for="group-name">Nom du groupe</label>
-                <input
-                    type="text"
-                    id="group-name"
-                    placeholder="ex: Gaming France"
-                    required
-                    maxlength="60"
-                >
+                <div class="input-wrap">
+                    <span class="input-icon">👥</span>
+                    <input
+                        type="text"
+                        id="group-name"
+                        placeholder="Gaming France"
+                        required
+                        maxlength="60"
+                    >
+                </div>
             </div>
             <div class="form-group">
                 <label for="group-description">Description</label>
@@ -57,13 +70,15 @@
             <div class="form-group">
                 <label class="checkbox-label">
                     <input type="checkbox" id="group-private">
-                    Groupe privé (sur invitation)
+                    <span>🔒 Groupe privé (sur invitation)</span>
                 </label>
             </div>
             <div id="create-group-error" class="form-error hidden"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline" id="cancel-create">Annuler</button>
-                <button type="submit" class="btn btn-primary" id="submit-create">Créer</button>
+                <button type="button" class="btn btn-ghost" id="cancel-create">Annuler</button>
+                <button type="submit" class="btn btn-primary" id="submit-create">
+                    <span class="btn-text">Créer</span>
+                </button>
             </div>
         </form>
     </div>
