@@ -5,13 +5,15 @@
   "scripts": {
     "cap:init": "cap init",
     "cap:add": "cap add android",
-    "cap:sync": "cap sync"
+    "cap:sync": "cap sync",
+    "assets": "capacitor-assets generate --android"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
     "@capacitor/core": "^6.0.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^6.0.0"
   }
 }
