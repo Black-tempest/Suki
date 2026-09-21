@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#08080f">
     <title>{% block title %}Sukima{% endblock %}</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
@@ -12,29 +12,14 @@
 </head>
 <body>
     <div id="app">
-        <nav class="navbar hidden" id="main-navbar">
-            <a href="/feed" class="nav-logo">
-                <span class="logo-icon">💬</span>
-                <span class="logo-text">Sukima</span>
-            </a>
-
-            <div class="nav-center">
-                <a href="/feed" class="nav-link" data-tooltip="Accueil">
-                    <span class="nav-icon">🏠</span>
-                    <span class="nav-label">Accueil</span>
-                </a>
-                <a href="/chat" class="nav-link" data-tooltip="Messages">
-                    <span class="nav-icon">💬</span>
-                    <span class="nav-label">Messages</span>
-                    <span id="unread-badge" class="badge hidden">0</span>
-                </a>
-                <a href="/groups" class="nav-link" data-tooltip="Groupes">
-                    <span class="nav-icon">👥</span>
-                    <span class="nav-label">Groupes</span>
+        <nav class="topbar hidden" id="main-navbar">
+            <div class="topbar-left">
+                <a href="/feed" class="nav-logo">
+                    <span class="logo-icon">💬</span>
+                    <span class="logo-text">Sukima</span>
                 </a>
             </div>
-
-            <div class="nav-right">
+            <div class="topbar-right">
                 <button id="nav-search-btn" class="icon-btn" title="Rechercher">🔍</button>
                 <button id="notif-btn" class="icon-btn" title="Notifications">
                     🔔
@@ -43,8 +28,31 @@
                 <a href="/profile" class="nav-avatar" id="nav-avatar-link" title="Mon profil">
                     <img id="nav-avatar" src="" alt="">
                 </a>
-                <button id="logout-btn" class="icon-btn" title="Déconnexion">🚪</button>
             </div>
+        </nav>
+
+        <nav class="bottomnav hidden" id="bottom-nav">
+            <a href="/feed" class="bottomnav-link">
+                <span class="bottomnav-icon">🏠</span>
+                <span class="bottomnav-label">Accueil</span>
+            </a>
+            <a href="/posts" class="bottomnav-link">
+                <span class="bottomnav-icon">📝</span>
+                <span class="bottomnav-label">Posts</span>
+            </a>
+            <a href="/videos" class="bottomnav-link">
+                <span class="bottomnav-icon">🎬</span>
+                <span class="bottomnav-label">Vidéos</span>
+            </a>
+            <a href="/chat" class="bottomnav-link">
+                <span class="bottomnav-icon">💬</span>
+                <span class="bottomnav-label">Messages</span>
+                <span id="unread-badge" class="badge hidden">0</span>
+            </a>
+            <a href="/groups" class="bottomnav-link">
+                <span class="bottomnav-icon">👥</span>
+                <span class="bottomnav-label">Groupes</span>
+            </a>
         </nav>
 
         <div id="nav-search-overlay" class="nav-search-overlay hidden">
@@ -70,4 +78,4 @@
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
-                    </html>
+            </html>
