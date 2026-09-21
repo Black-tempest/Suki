@@ -156,6 +156,9 @@ def route_update():
         if "bio" in data:
             fields["bio"] = str(data["bio"]).strip()[:300]
 
+        if "location" in data:
+            fields["location"] = str(data["location"]).strip()[:60]
+
         if "avatar" in data:
             fields["avatar"] = str(data["avatar"]).strip()[:500]
 
