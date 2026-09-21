@@ -1,4 +1,5 @@
 let currentUser = null;
+let pendingMedia = null;
 
 function postHtml(post) {
     const author = post.author || {};
@@ -6,8 +7,23 @@ function postHtml(post) {
     const liked = post.liked ? 'liked' : '';
     const likeIcon = post.liked ? '❤️' : '🤍';
 
+    let mediaHtml = '';
+    if (post.media_url) {
+        if (post.media_type === 'video') {
+            mediaHtml = `<video class="post-media" controls preload="metadata" src="${Sukima.escapeHtml(post.media_url)}"></video>`;
+        } else {
+            mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.media_url)}" alt="">`;
+        }
+    } else if (post.image) {
+        mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.image)}" alt="">`;
+    }
+
+    const contentHtml = post.content
+        ? `<div class="post-content">${Sukima.escapeHtml(post.content)}</div>`
+        : '';
+
     return `
-        <div class="post-card" data-post-id="${post.id}">
+        <div class="post-card" data-post-id="${post.id}" id="post-${post.id}">
             <div class="post-header">
                 <img class="avatar" src="${avatar}" alt="">
                 <div class="post-author">
@@ -15,8 +31,8 @@ function postHtml(post) {
                     <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
                 </div>
             </div>
-            <div class="post-content">${Sukima.escapeHtml(post.content)}</div>
-            ${post.image ? `<img src="${Sukima.escapeHtml(post.image)}" class="post-image">` : ''}
+            ${contentHtml}
+            ${mediaHtml}
             <div class="post-actions">
                 <button class="post-action ${liked}" data-action="like">
                     <span>${likeIcon}</span>
@@ -166,6 +182,86 @@ async function loadComments(postId, container) {
     }
 }
 
+function showMediaPreview(media) {
+    const preview = document.getElementById('media-preview');
+    const img = document.getElementById('media-preview-img');
+    const video = document.getElementById('media-preview-video');
+
+    if (!preview) return;
+
+    preview.classList.remove('hidden');
+    img.classList.add('hidden');
+    video.classList.add('hidden');
+
+    if (media.type === 'video') {
+        video.src = media.url;
+        video.classList.remove('hidden');
+    } else {
+        img.src = media.url;
+        img.classList.remove('hidden');
+    }
+}
+
+function hideMediaPreview() {
+    const preview = document.getElementById('media-preview');
+    const img = document.getElementById('media-preview-img');
+    const video = document.getElementById('media-preview-video');
+
+    if (preview) preview.classList.add('hidden');
+    if (img) img.src = '';
+    if (video) { video.src = ''; video.pause(); }
+    pendingMedia = null;
+}
+
+function initUpload() {
+    const mediaBtn = document.getElementById('media-btn');
+    const mediaInput = document.getElementById('media-input');
+    const removeBtn = document.getElementById('media-preview-remove');
+    const progress = document.getElementById('upload-progress');
+    const progressBar = document.getElementById('upload-progress-bar');
+    const progressText = document.getElementById('upload-progress-text');
+
+    if (mediaBtn && mediaInput) {
+        mediaBtn.addEventListener('click', function () {
+            mediaInput.click();
+        });
+
+        mediaInput.addEventListener('change', async function () {
+            const file = mediaInput.files[0];
+            if (!file) return;
+
+            if (file.size > 20 * 1024 * 1024) {
+                showToast('Fichier trop lourd (max 20 MB)', 'error');
+                mediaInput.value = '';
+                return;
+            }
+
+            if (progress) progress.classList.remove('hidden');
+            if (progressBar) progressBar.style.width = '0%';
+            if (progressText) progressText.textContent = '0%';
+
+            try {
+                const res = await Sukima.upload(file);
+                if (res.ok) {
+                    pendingMedia = { url: res.url, type: res.type };
+                    showMediaPreview(pendingMedia);
+                } else {
+                    showToast(res.error || 'Erreur upload', 'error');
+                }
+            } catch (e) {
+                showToast('Erreur réseau', 'error');
+            } finally {
+                if (progress) progress.classList.add('hidden');
+                mediaInput.value = '';
+            }
+        });
+    }
+
+    if (removeBtn) {
+        removeBtn.addEventListener('click', hideMediaPreview);
+    }
+}
+
 function initComposer() {
     const textarea = document.getElementById('post-content');
     const count = document.getElementById('composer-count');
@@ -181,18 +277,29 @@ function initComposer() {
 
     btn.addEventListener('click', async function () {
         const content = textarea.value.trim();
-        if (!content) return;
+
+        if (!content && !pendingMedia) {
+            showToast('Écris quelque chose ou ajoute un média', 'warning');
+            return;
+        }
 
         btn.disabled = true;
         const btnText = btn.querySelector('.btn-text');
         if (btnText) btnText.textContent = 'Publication...';
 
         try {
-            const res = await Sukima.post('/api/posts', { content: content });
+            const body = { content: content };
+            if (pendingMedia) {
+                body.media_url = pendingMedia.url;
+                body.media_type = pendingMedia.type;
+            }
+
+            const res = await Sukima.post('/api/posts', body);
             if (res.ok) {
                 textarea.value = '';
                 textarea.style.height = 'auto';
                 count.textContent = '0 / 5000';
+                hideMediaPreview();
                 showToast('Publication créée ✨', 'success');
 
                 const container = document.getElementById('feed-container');
@@ -241,6 +348,9 @@ async function initSidebar() {
 
         const composerAvatar = document.getElementById('composer-avatar');
         if (composerAvatar) composerAvatar.src = Sukima.avatarUrl(currentUser);
+
+        const storyAvatar = document.getElementById('story-add-avatar');
+        if (storyAvatar) storyAvatar.src = Sukima.avatarUrl(currentUser);
     } catch (e) {}
 }
 
@@ -286,4 +396,5 @@ document.addEventListener('DOMContentLoaded', async function () {
     loadFeed();
     loadSuggestions();
     initComposer();
+    initUpload();
 });
