@@ -1,5 +1,6 @@
 let profileUser = null;
 let isOwnProfile = false;
+let currentTab = 'posts';
 
 function getUsernameFromUrl() {
     const parts = window.location.pathname.split('/').filter(Boolean);
@@ -13,10 +14,12 @@ function renderProfile(profile) {
     document.title = (profile.display_name || profile.username) + ' — Sukima';
 
     const avatar = document.getElementById('profile-avatar');
+    const cover = document.getElementById('profile-cover');
     const name = document.getElementById('profile-display-name');
     const username = document.getElementById('profile-username');
     const bio = document.getElementById('profile-bio');
     const joined = document.getElementById('profile-joined');
+    const location = document.getElementById('profile-location');
     const statPosts = document.getElementById('stat-posts');
     const statFollowers = document.getElementById('stat-followers-count');
     const statFollowing = document.getElementById('stat-following-count');
@@ -24,30 +27,46 @@ function renderProfile(profile) {
     if (avatar) avatar.src = Sukima.avatarUrl(profile);
     if (name) name.textContent = profile.display_name || profile.username;
     if (username) username.textContent = '@' + profile.username;
-    if (bio) bio.textContent = profile.bio || 'Aucune bio pour le moment';
+    if (bio) bio.textContent = profile.bio || '';
     if (joined) joined.textContent = Sukima.formatDate(profile.created_at);
+    if (location) location.textContent = profile.location || 'Non spécifié';
     if (statPosts) statPosts.textContent = profile.posts_count;
     if (statFollowers) statFollowers.textContent = profile.followers_count;
     if (statFollowing) statFollowing.textContent = profile.following_count;
 
+    if (cover && profile.cover) {
+        cover.style.backgroundImage = 'url(' + profile.cover + ')';
+        cover.style.backgroundSize = 'cover';
+        cover.style.backgroundPosition = 'center';
+    }
+
+    const coverEditBtn = document.getElementById('cover-edit-btn');
+    const avatarEditBtn = document.getElementById('avatar-edit-btn');
+    const storyBtn = document.getElementById('story-add-profile-btn');
     const editBtn = document.getElementById('edit-profile-btn');
     const followBtn = document.getElementById('follow-btn');
     const messageBtn = document.getElementById('message-btn');
 
     if (profile.is_me) {
         isOwnProfile = true;
+        if (coverEditBtn) coverEditBtn.classList.remove('hidden');
+        if (avatarEditBtn) avatarEditBtn.classList.remove('hidden');
+        if (storyBtn) storyBtn.classList.remove('hidden');
         if (editBtn) editBtn.classList.remove('hidden');
         if (followBtn) followBtn.classList.add('hidden');
         if (messageBtn) messageBtn.classList.add('hidden');
     } else {
         isOwnProfile = false;
+        if (coverEditBtn) coverEditBtn.classList.add('hidden');
+        if (avatarEditBtn) avatarEditBtn.classList.add('hidden');
+        if (storyBtn) storyBtn.classList.add('hidden');
         if (editBtn) editBtn.classList.add('hidden');
         if (messageBtn) messageBtn.classList.remove('hidden');
         if (followBtn) {
             followBtn.classList.remove('hidden');
             const span = followBtn.querySelector('span');
             if (span) span.textContent = profile.is_following ? '✓ Suivi' : '➕ Suivre';
-            followBtn.classList.toggle('btn-outline', profile.is_following);
+            followBtn.classList.toggle('btn-ghost', profile.is_following);
             followBtn.classList.toggle('btn-primary', !profile.is_following);
         }
     }
@@ -66,7 +85,7 @@ async function loadProfile() {
         }
         profileUser = data.profile;
         renderProfile(profileUser);
-        loadProfilePosts(profileUser.id);
+        loadProfileFeed();
     } catch (e) {
         showToast('Erreur réseau', 'error');
     }
@@ -77,6 +96,21 @@ function postHtml(post) {
     const liked = post.liked ? 'liked' : '';
     const likeIcon = post.liked ? '❤️' : '🤍';
 
+    let mediaHtml = '';
+    if (post.media_url) {
+        if (post.media_type === 'video') {
+            mediaHtml = `<video class="post-media" controls preload="metadata" src="${Sukima.escapeHtml(post.media_url)}"></video>`;
+        } else {
+            mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.media_url)}" alt="">`;
+        }
+    } else if (post.image) {
+        mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.image)}" alt="">`;
+    }
+
+    const contentHtml = post.content
+        ? `<div class="post-content">${Sukima.escapeHtml(post.content)}</div>`
+        : '';
+
     return `
         <div class="post-card" data-post-id="${post.id}">
             <div class="post-header">
@@ -86,8 +120,8 @@ function postHtml(post) {
                     <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
                 </div>
             </div>
-            <div class="post-content">${Sukima.escapeHtml(post.content)}</div>
-            ${post.image ? `<img src="${Sukima.escapeHtml(post.image)}" class="post-image">` : ''}
+            ${contentHtml}
+            ${mediaHtml}
             <div class="post-actions">
                 <button class="post-action ${liked}" data-action="like">
                     <span>${likeIcon}</span>
@@ -114,27 +148,44 @@ function postHtml(post) {
     `;
 }
 
-async function loadProfilePosts(userId) {
+async function loadProfileFeed() {
     const container = document.getElementById('profile-posts');
     if (!container) return;
 
+    container.innerHTML = '<div class="loader">Chargement...</div>';
+
+    let url = '/api/posts?author=' + profileUser.id + '&limit=30';
+
+    if (currentTab === 'photos') {
+        url += '&media_type=image';
+    } else if (currentTab === 'videos') {
+        url += '&media_type=video';
+    }
+
     try {
-        const data = await Sukima.get('/api/posts?author=' + userId + '&limit=30');
+        const data = await Sukima.get(url);
         if (!data.ok) {
             container.innerHTML = '<div class="empty-state">❌ Erreur</div>';
             return;
         }
         if (data.posts.length === 0) {
+            const label = currentTab === 'posts' ? 'publication' : (currentTab === 'photos' ? 'photo' : 'vidéo');
             container.innerHTML = `
                 <div class="empty-state">
-                    <div class="empty-icon">📝</div>
-                    <div class="empty-title">Aucune publication</div>
-                    <div class="empty-sub">${isOwnProfile ? 'Publie ton premier post !' : 'Cet utilisateur n\'a rien publié'}</div>
+                    <div class="empty-icon">${currentTab === 'videos' ? '🎬' : (currentTab === 'photos' ? '🖼️' : '📝')}</div>
+                    <div class="empty-title">Aucune ${label}</div>
+                    <div class="empty-sub">${isOwnProfile ? 'Publie ton premier contenu !' : 'Cet utilisateur n\'a rien publié'}</div>
                 </div>
             `;
             return;
         }
-        container.innerHTML = data.posts.map(postHtml).join('');
+
+        if (currentTab === 'photos' || currentTab === 'videos') {
+            container.innerHTML = `<div class="profile-media-grid">${data.posts.map(postHtml).join('')}</div>`;
+        } else {
+            container.innerHTML = data.posts.map(postHtml).join('');
+        }
+
         attachPostHandlers();
     } catch (e) {
         container.innerHTML = '<div class="empty-state">❌ Erreur réseau</div>';
@@ -236,6 +287,19 @@ async function loadComments(postId, container) {
     }
 }
 
+function initTabs() {
+    document.querySelectorAll('.profile-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.profile-tab').forEach(function (b) {
+                b.classList.remove('active');
+            });
+            btn.classList.add('active');
+            currentTab = btn.getAttribute('data-tab');
+            loadProfileFeed();
+        });
+    });
+}
+
 function initFollowButton() {
     const btn = document.getElementById('follow-btn');
     if (!btn) return;
@@ -254,10 +318,10 @@ function initFollowButton() {
                 if (res.following) {
                     if (span) span.textContent = '✓ Suivi';
                     btn.classList.remove('btn-primary');
-                    btn.classList.add('btn-outline');
+                    btn.classList.add('btn-ghost');
                 } else {
                     if (span) span.textContent = '➕ Suivre';
-                    btn.classList.remove('btn-outline');
+                    btn.classList.remove('btn-ghost');
                     btn.classList.add('btn-primary');
                 }
             }
@@ -275,6 +339,146 @@ function initMessageButton() {
     });
 }
 
+function initStoryButton() {
+    const btn = document.getElementById('story-add-profile-btn');
+    if (!btn) return;
+
+    btn.addEventListener('click', function () {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*,video/*';
+
+        input.onchange = async function () {
+            const file = input.files[0];
+            if (!file) return;
+
+            if (file.size > 20 * 1024 * 1024) {
+                showToast('Fichier trop lourd (max 20 MB)', 'error');
+                return;
+            }
+
+            showToast('Upload en cours...', 'info');
+
+            try {
+                const res = await Sukima.upload(file);
+                if (!res.ok) {
+                    showToast(res.error || 'Erreur upload', 'error');
+                    return;
+                }
+
+                const createRes = await Sukima.post('/api/stories', {
+                    media_url: res.url,
+                    media_type: res.type,
+                    caption: ''
+                });
+
+                if (createRes.ok) {
+                    showToast('Story publiée ✨', 'success');
+                } else {
+                    showToast(createRes.error || 'Erreur', 'error');
+                }
+            } catch (e) {
+                showToast('Erreur réseau', 'error');
+            }
+        };
+
+        input.click();
+    });
+}
+
+function initCoverUpload() {
+    const btn = document.getElementById('cover-edit-btn');
+    const input = document.getElementById('cover-input');
+    if (!btn || !input) return;
+
+    btn.addEventListener('click', function () {
+        input.click();
+    });
+
+    input.addEventListener('change', async function () {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (file.size > 20 * 1024 * 1024) {
+            showToast('Fichier trop lourd (max 20 MB)', 'error');
+            input.value = '';
+            return;
+        }
+
+        showToast('Upload de la couverture...', 'info');
+
+        try {
+            const res = await Sukima.upload(file);
+            if (!res.ok) {
+                showToast(res.error || 'Erreur upload', 'error');
+                return;
+            }
+
+            const updateRes = await Sukima.post('/api/auth/update', { cover: res.url });
+            if (updateRes.ok) {
+                profileUser.cover = res.url;
+                const cover = document.getElementById('profile-cover');
+                if (cover) {
+                    cover.style.backgroundImage = 'url(' + res.url + ')';
+                    cover.style.backgroundSize = 'cover';
+                    cover.style.backgroundPosition = 'center';
+                }
+                showToast('Couverture mise à jour ✨', 'success');
+            }
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        }
+
+        input.value = '';
+    });
+}
+
+function initAvatarUpload() {
+    const btn = document.getElementById('avatar-edit-btn');
+    const input = document.getElementById('avatar-input');
+    if (!btn || !input) return;
+
+    btn.addEventListener('click', function () {
+        input.click();
+    });
+
+    input.addEventListener('change', async function () {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (file.size > 20 * 1024 * 1024) {
+            showToast('Fichier trop lourd (max 20 MB)', 'error');
+            input.value = '';
+            return;
+        }
+
+        showToast('Upload de l\'avatar...', 'info');
+
+        try {
+            const res = await Sukima.upload(file);
+            if (!res.ok) {
+                showToast(res.error || 'Erreur upload', 'error');
+                return;
+            }
+
+            const updateRes = await Sukima.post('/api/auth/update', { avatar: res.url });
+            if (updateRes.ok) {
+                profileUser.avatar = res.url;
+                const avatar = document.getElementById('profile-avatar');
+                if (avatar) avatar.src = res.url;
+                Sukima.user.avatar = res.url;
+                Sukima.saveAuth(Sukima.token, Sukima.user);
+                Sukima.updateNavAvatar();
+                showToast('Avatar mis à jour ✨', 'success');
+            }
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        }
+
+        input.value = '';
+    });
+}
+
 function initEditModal() {
     const openBtn = document.getElementById('edit-profile-btn');
     const modal = document.getElementById('edit-profile-modal');
@@ -287,7 +491,7 @@ function initEditModal() {
     openBtn.addEventListener('click', function () {
         document.getElementById('edit-display-name').value = profileUser.display_name || '';
         document.getElementById('edit-bio').value = profileUser.bio || '';
-        document.getElementById('edit-avatar').value = profileUser.avatar || '';
+        document.getElementById('edit-location').value = profileUser.location || '';
         document.getElementById('edit-password').value = '';
         modal.classList.remove('hidden');
     });
@@ -315,7 +519,7 @@ function initEditModal() {
             const body = {
                 display_name: document.getElementById('edit-display-name').value.trim(),
                 bio: document.getElementById('edit-bio').value.trim(),
-                avatar: document.getElementById('edit-avatar').value.trim()
+                location: document.getElementById('edit-location').value.trim()
             };
 
             const password = document.getElementById('edit-password').value;
@@ -412,8 +616,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         return;
     }
     await loadProfile();
+    initTabs();
     initFollowButton();
     initMessageButton();
+    initStoryButton();
+    initCoverUpload();
+    initAvatarUpload();
     initEditModal();
     initFollowersModal();
 });
