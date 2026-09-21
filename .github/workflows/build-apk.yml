@@ -21,11 +21,23 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Download Sukima icon
+        run: |
+          mkdir -p assets
+          curl -L "https://i.ibb.co/KxCGWWPB/1789911673994.jpg" -o assets/icon.png
+          curl -L "https://i.ibb.co/KxCGWWPB/1789911673994.jpg" -o assets/icon-foreground.png
+          curl -L "https://i.ibb.co/KxCGWWPB/1789911673994.jpg" -o assets/icon-background.png
+          curl -L "https://i.ibb.co/KxCGWWPB/1789911673994.jpg" -o assets/splash.png
+          curl -L "https://i.ibb.co/KxCGWWPB/1789911673994.jpg" -o assets/splash-dark.png
+
       - name: Remove old android folder
         run: rm -rf android
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Generate app icons
+        run: npx capacitor-assets generate --android || echo "Assets generation skipped"
 
       - name: Sync Capacitor
         run: npx cap sync
