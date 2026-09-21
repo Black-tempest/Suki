@@ -1,0 +1,17 @@
+{
+  "name": "sukima",
+  "version": "1.0.0",
+  "description": "Sukima social app",
+  "scripts": {
+    "cap:init": "cap init",
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
