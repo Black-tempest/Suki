@@ -1,0 +1,10 @@
+{
+  "appId": "com.sukima.app",
+  "appName": "Sukima",
+  "webDir": "static",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://nexa-65xu.onrender.com",
+    "cleartext": true
+  }
+}
