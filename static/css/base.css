@@ -486,4 +486,108 @@ input, textarea, select {
 @keyframes slideIn {
     from { transform: translateX(120%); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
+}
+/* ============ FIX OVERFLOW GLOBAL ============ */
+html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw;
+    width: 100%;
+}
+
+#app {
+    overflow-x: hidden;
+    max-width: 100vw;
+}
+
+.content {
+    overflow-x: hidden;
+    max-width: 100vw;
+}
+
+.landing,
+.landing-hero,
+.landing-features,
+.landing-cta,
+.auth-page,
+.feed-layout,
+.chat-layout,
+.groups-layout,
+.posts-layout,
+.videos-layout,
+.profile-layout {
+    max-width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+.hero-actions,
+.features-grid,
+.groups-grid,
+.posts-grid,
+.videos-grid {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 500px) {
+    .hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0 4px;
     }
+
+    .hero-actions .btn {
+        width: 100%;
+    }
+
+    .landing-hero {
+        padding: 60px 16px 40px;
+    }
+
+    .landing-features {
+        padding: 60px 16px;
+    }
+
+    .landing-cta {
+        margin: 30px 12px 40px;
+        padding: 60px 20px;
+    }
+
+    .features-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ============ BOUTON INSTALL NAVBAR ============ */
+.nav-install-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 100px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 14px var(--primary-glow);
+    transition: all var(--transition);
+    white-space: nowrap;
+}
+
+.nav-install-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px var(--primary-glow);
+}
+
+@media (max-width: 500px) {
+    .nav-install-btn {
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+
+    .nav-install-btn span:not(.nav-install-icon) {
+        display: none;
+    }
+}
