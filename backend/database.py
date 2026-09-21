@@ -1,7 +1,16 @@
 import os
 import json
-import sqlite3
 from utils import log, now_ms
+
+TURSO_URL = os.environ.get("TURSO_URL", "").strip()
+TURSO_TOKEN = os.environ.get("TURSO_TOKEN", "").strip()
+
+_has_libsql = False
+try:
+    import libsql_experimental as libsql
+    _has_libsql = True
+except ImportError:
+    pass
 
 DB_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
@@ -10,23 +19,55 @@ DB_PATH = os.path.join(
 )
 
 _conn = None
+_use_turso = False
 
 
 def get_conn():
-    global _conn
+    global _conn, _use_turso
     if _conn is None:
-        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-        _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-        _conn.row_factory = sqlite3.Row
-        _conn.execute("PRAGMA foreign_keys = ON")
+        if TURSO_URL and TURSO_TOKEN and _has_libsql:
+            _conn = libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN)
+            _use_turso = True
+            log("Connected to Turso: " + TURSO_URL)
+        else:
+            import sqlite3
+            os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+            _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+            _use_turso = False
+            log("Connected to local SQLite: " + DB_PATH)
     return _conn
+
+
+def _row_to_dict(cur, row):
+    if row is None:
+        return None
+    if isinstance(row, dict):
+        return row
+    if hasattr(row, "keys"):
+        try:
+            return dict(row)
+        except Exception:
+            pass
+    if cur.description:
+        cols = [d[0] for d in cur.description]
+        return dict(zip(cols, row))
+    return row
 
 
 def _column_exists(cur, table, column):
     cur.execute("PRAGMA table_info(" + table + ")")
     rows = cur.fetchall()
     for row in rows:
-        if row["name"] == column:
+        if isinstance(row, dict):
+            name = row.get("name")
+        elif hasattr(row, "keys"):
+            try:
+                name = row["name"]
+            except Exception:
+                name = None
+        else:
+            name = row[1] if len(row) > 1 else None
+        if name == column:
             return True
     return False
 
@@ -206,22 +247,8 @@ def init():
     if not _column_exists(cur, "posts", "media_type"):
         cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
 
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_pm_from ON private_messages(from_user)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_pm_to ON private_messages(to_user)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_gm_group ON group_messages(group_id)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_stories_expires ON stories(expires_at)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_stories_user ON stories(user_id)")
-
     conn.commit()
-    log("Database initialized at " + DB_PATH)
-
-
-def row_to_dict(row):
-    if row is None:
-        return None
-    return dict(row)
+    log("Database initialized (" + ("Turso" if _use_turso else "SQLite local") + ")")
 
 
 def execute(query, params=(), commit=True):
@@ -237,14 +264,16 @@ def fetch_one(query, params=()):
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(query, params)
-    return row_to_dict(cur.fetchone())
+    row = cur.fetchone()
+    return _row_to_dict(cur, row)
 
 
 def fetch_all(query, params=()):
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(query, params)
-    return [row_to_dict(r) for r in cur.fetchall()]
+    rows = cur.fetchall()
+    return [_row_to_dict(cur, r) for r in rows]
 
 
 def get_user_by_id(uid):
