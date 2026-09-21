@@ -657,4 +657,202 @@
         bottom: 16px;
         font-size: 13.5px;
     }
+}
+/* ============ FIX COMPOSER MOBILE ============ */
+.composer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+.composer-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.composer-count {
+    font-size: 11.5px;
+    color: var(--text-4);
+    white-space: nowrap;
+}
+
+.composer-tool {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--text-3);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    background: none;
+    border: none;
+    white-space: nowrap;
+}
+
+.composer-tool:hover {
+    background: var(--bg-hover);
+    color: var(--primary-2);
+}
+
+#post-btn {
+    padding: 9px 22px;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+/* Fix bottomnav overflow */
+.bottomnav {
+    padding: 0 4px;
+    gap: 0;
+}
+
+.bottomnav-link {
+    padding: 6px 4px;
+    min-width: 0;
+    flex: 1 1 0;
+    max-width: none;
+}
+
+.bottomnav-icon {
+    font-size: 20px;
+}
+
+.bottomnav-label {
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* Fix feed-layout mobile */
+@media (max-width: 900px) {
+    .feed-layout {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
+        max-width: 100%;
     }
+
+    .feed-sidebar-left,
+    .feed-sidebar-right {
+        display: none;
+    }
+
+    .feed-main {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .composer {
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+
+    .composer-input {
+        font-size: 14px;
+        min-height: 44px;
+    }
+
+    .stories-bar {
+        padding: 10px 0 14px;
+        margin-bottom: 14px;
+    }
+
+    .story-item {
+        width: 76px;
+    }
+
+    .story-ring {
+        width: 64px;
+        height: 64px;
+    }
+
+    .story-name {
+        font-size: 10.5px;
+    }
+}
+
+@media (max-width: 500px) {
+    .composer-tool-label {
+        display: none;
+    }
+
+    .composer-tool {
+        padding: 6px 8px;
+    }
+
+    .composer-count {
+        font-size: 10.5px;
+    }
+
+    #post-btn {
+        padding: 8px 16px;
+        font-size: 12.5px;
+    }
+
+    .post-card {
+        padding: 14px;
+        border-radius: var(--radius-sm);
+    }
+
+    .post-author-name {
+        font-size: 13.5px;
+    }
+
+    .post-author-username {
+        font-size: 11.5px;
+    }
+
+    .post-content {
+        font-size: 14px;
+    }
+
+    .post-action {
+        padding: 7px 10px;
+        font-size: 12.5px;
+    }
+}
+
+/* Ensure images/videos don't overflow */
+.post-media,
+.post-image,
+.media-preview-img,
+.media-preview-video {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Fix modal overflow on mobile */
+@media (max-width: 500px) {
+    .modal {
+        max-width: 100%;
+        border-radius: var(--radius) var(--radius) 0 0;
+        max-height: 90vh;
+        margin-top: auto;
+    }
+
+    .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .modal-body {
+        padding: 18px;
+    }
+
+    .modal-header {
+        padding: 16px 18px;
+    }
+        }
