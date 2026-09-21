@@ -15,6 +15,7 @@ from posts import posts
 from groups import groups_bp
 from profile import profile
 from uploads import uploads
+from stories import stories
 from sockets import socketio
 
 
@@ -43,6 +44,7 @@ app.register_blueprint(posts)
 app.register_blueprint(groups_bp)
 app.register_blueprint(profile)
 app.register_blueprint(uploads)
+app.register_blueprint(stories)
 
 
 def session_user():
