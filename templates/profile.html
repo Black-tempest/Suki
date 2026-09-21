@@ -4,65 +4,90 @@
 
 {% block content %}
 <div class="profile-layout">
-    <div class="profile-cover">
-        <div class="profile-cover-glow"></div>
-    </div>
+    <div class="profile-cover-wrap">
+        <div class="profile-cover" id="profile-cover">
+            <div class="profile-cover-glow"></div>
+            <button class="profile-cover-edit hidden" id="cover-edit-btn" title="Changer la couverture">
+                📷
+            </button>
+            <input type="file" id="cover-input" accept="image/*" hidden>
+        </div>
 
-    <div class="profile-header-bar">
-        <img id="profile-avatar" class="avatar avatar-xxl profile-avatar" src="" alt="">
-
-        <div class="profile-info">
-            <div class="profile-info-top">
-                <div class="profile-identity">
-                    <h1 id="profile-display-name" class="profile-name">...</h1>
-                    <p id="profile-username" class="profile-username">@...</p>
-                </div>
-                <div class="profile-actions" id="profile-actions">
-                    <button id="edit-profile-btn" class="btn btn-outline hidden">
-                        <span>✏️ Modifier</span>
-                    </button>
-                    <button id="follow-btn" class="btn btn-primary hidden">
-                        <span>➕ Suivre</span>
-                    </button>
-                    <button id="message-btn" class="btn btn-outline hidden">
-                        <span>💬 Message</span>
-                    </button>
-                </div>
-            </div>
-
-            <p id="profile-bio" class="profile-bio"></p>
-
-            <div class="profile-meta">
-                <span class="profile-meta-item">
-                    📅 Membre depuis <span id="profile-joined">...</span>
-                </span>
-            </div>
-
-            <div class="profile-stats">
-                <div class="stat-item">
-                    <strong id="stat-posts">0</strong>
-                    <span>Publications</span>
-                </div>
-                <div class="stat-item clickable" id="stat-followers">
-                    <strong id="stat-followers-count">0</strong>
-                    <span>Abonnés</span>
-                </div>
-                <div class="stat-item clickable" id="stat-following">
-                    <strong id="stat-following-count">0</strong>
-                    <span>Abonnements</span>
-                </div>
-            </div>
+        <div class="profile-avatar-wrap">
+            <img id="profile-avatar" class="profile-avatar" src="" alt="">
+            <button class="profile-avatar-edit hidden" id="avatar-edit-btn" title="Changer l'avatar">
+                📷
+            </button>
+            <input type="file" id="avatar-input" accept="image/*" hidden>
         </div>
     </div>
 
-    <div class="profile-tabs-bar">
-        <button class="profile-tab active">
-            <span>📝</span> Publications
-        </button>
-    </div>
+    <div class="profile-body">
+        <div class="profile-head">
+            <div class="profile-identity">
+                <h1 id="profile-display-name" class="profile-name">...</h1>
+                <p id="profile-username" class="profile-username">@...</p>
+            </div>
+        </div>
 
-    <div id="profile-posts" class="feed-container profile-feed">
-        <div class="loader">Chargement des publications...</div>
+        <p id="profile-bio" class="profile-bio"></p>
+
+        <div class="profile-details">
+            <span class="profile-detail">
+                <span class="profile-detail-icon">📅</span>
+                <span>Membre depuis <strong id="profile-joined">...</strong></span>
+            </span>
+            <span class="profile-detail">
+                <span class="profile-detail-icon">📍</span>
+                <span id="profile-location">Mali</span>
+            </span>
+        </div>
+
+        <div class="profile-stats-row">
+            <div class="pstat-big">
+                <strong id="stat-posts">0</strong>
+                <span>publications</span>
+            </div>
+            <div class="pstat-big clickable" id="stat-followers">
+                <strong id="stat-followers-count">0</strong>
+                <span>abonnés</span>
+            </div>
+            <div class="pstat-big clickable" id="stat-following">
+                <strong id="stat-following-count">0</strong>
+                <span>abonnements</span>
+            </div>
+        </div>
+
+        <div class="profile-actions-row" id="profile-actions">
+            <button id="story-add-profile-btn" class="btn btn-primary btn-block hidden">
+                <span>➕ Ajouter à la story</span>
+            </button>
+            <button id="edit-profile-btn" class="btn btn-ghost btn-block hidden">
+                <span>✏️ Modifier le profil</span>
+            </button>
+            <button id="follow-btn" class="btn btn-primary btn-block hidden">
+                <span>➕ Suivre</span>
+            </button>
+            <button id="message-btn" class="btn btn-ghost btn-block hidden">
+                <span>💬 Envoyer un message</span>
+            </button>
+        </div>
+
+        <div class="profile-tabs-bar">
+            <button class="profile-tab active" data-tab="posts">
+                <span>📝</span> Publications
+            </button>
+            <button class="profile-tab" data-tab="photos">
+                <span>🖼️</span> Photos
+            </button>
+            <button class="profile-tab" data-tab="videos">
+                <span>🎬</span> Vidéos
+            </button>
+        </div>
+
+        <div id="profile-posts" class="profile-feed">
+            <div class="loader">Chargement des publications...</div>
+        </div>
     </div>
 </div>
 
@@ -85,10 +110,10 @@
                 <textarea id="edit-bio" maxlength="300" rows="3" placeholder="Parle un peu de toi..."></textarea>
             </div>
             <div class="form-group">
-                <label for="edit-avatar">URL de l'avatar</label>
+                <label for="edit-location">Localisation</label>
                 <div class="input-wrap">
-                    <span class="input-icon">🖼️</span>
-                    <input type="text" id="edit-avatar" placeholder="https://..." maxlength="500">
+                    <span class="input-icon">📍</span>
+                    <input type="text" id="edit-location" maxlength="60" placeholder="Mali">
                 </div>
             </div>
             <div class="form-group">
