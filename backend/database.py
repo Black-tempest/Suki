@@ -45,6 +45,7 @@ def init():
             avatar TEXT,
             cover TEXT,
             bio TEXT DEFAULT '',
+            location TEXT,
             created_at INTEGER
         )
     """)
@@ -196,6 +197,9 @@ def init():
     if not _column_exists(cur, "users", "cover"):
         cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
 
+    if not _column_exists(cur, "users", "location"):
+        cur.execute("ALTER TABLE users ADD COLUMN location TEXT")
+
     if not _column_exists(cur, "posts", "media_url"):
         cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
 
@@ -264,7 +268,7 @@ def create_user(username, email, password_hash, display_name):
 
 
 def update_user(uid, fields):
-    allowed = ["display_name", "avatar", "cover", "bio", "password_hash"]
+    allowed = ["display_name", "avatar", "cover", "bio", "location", "password_hash"]
     sets = []
     values = []
     for k, v in fields.items():
