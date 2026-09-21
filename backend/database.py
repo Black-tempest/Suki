@@ -169,23 +169,46 @@ def init():
         )
     """)
 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS stories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            media_url TEXT NOT NULL,
+            media_type TEXT DEFAULT 'image',
+            caption TEXT DEFAULT '',
+            created_at INTEGER,
+            expires_at INTEGER,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS story_views (
+            story_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            viewed_at INTEGER,
+            PRIMARY KEY (story_id, user_id),
+            FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
     if not _column_exists(cur, "users", "cover"):
         cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
-        log("Added column users.cover")
 
     if not _column_exists(cur, "posts", "media_url"):
         cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
-        log("Added column posts.media_url")
 
     if not _column_exists(cur, "posts", "media_type"):
         cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
-        log("Added column posts.media_type")
 
     cur.execute("CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_pm_from ON private_messages(from_user)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_pm_to ON private_messages(to_user)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_gm_group ON group_messages(group_id)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_stories_expires ON stories(expires_at)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_stories_user ON stories(user_id)")
 
     conn.commit()
     log("Database initialized at " + DB_PATH)
