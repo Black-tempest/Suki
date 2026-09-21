@@ -31,22 +31,28 @@
         </div>
 
         <nav class="sidebar-menu">
-            <a href="/feed" class="sidebar-link active">
-                <span>🏠</span> Accueil
-            </a>
-            <a href="/chat" class="sidebar-link">
-                <span>💬</span> Messages
-            </a>
-            <a href="/groups" class="sidebar-link">
-                <span>👥</span> Groupes
-            </a>
-            <a href="/profile" class="sidebar-link">
-                <span>👤</span> Mon profil
-            </a>
+            <a href="/feed" class="sidebar-link active"><span>🏠</span> Accueil</a>
+            <a href="/posts" class="sidebar-link"><span>📝</span> Publications</a>
+            <a href="/videos" class="sidebar-link"><span>🎬</span> Vidéos</a>
+            <a href="/chat" class="sidebar-link"><span>💬</span> Messages</a>
+            <a href="/groups" class="sidebar-link"><span>👥</span> Groupes</a>
+            <a href="/profile" class="sidebar-link"><span>👤</span> Mon profil</a>
         </nav>
     </aside>
 
     <main class="feed-main">
+        <div class="stories-bar" id="stories-bar">
+            <div class="story-item story-add" id="story-add-btn">
+                <div class="story-ring story-ring-add">
+                    <div class="story-thumb story-thumb-add">
+                        <img id="story-add-avatar" src="" alt="">
+                        <div class="story-add-plus">+</div>
+                    </div>
+                </div>
+                <div class="story-name">Créer une story</div>
+            </div>
+        </div>
+
         <div class="composer">
             <div class="composer-top">
                 <img id="composer-avatar" class="avatar" src="" alt="">
@@ -58,8 +64,25 @@
                     rows="2"
                 ></textarea>
             </div>
+
+            <div id="media-preview" class="media-preview hidden">
+                <img id="media-preview-img" class="media-preview-img hidden" src="" alt="">
+                <video id="media-preview-video" class="media-preview-video hidden" controls></video>
+                <button type="button" class="media-preview-remove" id="media-preview-remove">✕</button>
+            </div>
+
+            <div id="upload-progress" class="upload-progress hidden">
+                <div class="upload-progress-bar" id="upload-progress-bar"></div>
+                <span class="upload-progress-text" id="upload-progress-text">0%</span>
+            </div>
+
             <div class="composer-bottom">
                 <div class="composer-tools">
+                    <button type="button" class="composer-tool" id="media-btn" title="Ajouter une photo/vidéo">
+                        <span>🖼️</span>
+                        <span class="composer-tool-label">Photo/Vidéo</span>
+                    </button>
+                    <input type="file" id="media-input" accept="image/*,video/*" hidden>
                     <span class="composer-count" id="composer-count">0 / 5000</span>
                 </div>
                 <button id="post-btn" class="btn btn-primary">
@@ -101,8 +124,31 @@
         </div>
     </aside>
 </div>
+
+<div id="story-viewer" class="story-viewer hidden">
+    <div class="story-viewer-content">
+        <div class="story-progress-bar" id="story-progress-bar">
+            <div class="story-progress-segment" id="story-progress-segment">
+                <div class="story-progress-fill" id="story-progress-fill"></div>
+            </div>
+        </div>
+        <div class="story-viewer-header">
+            <img id="story-viewer-avatar" class="avatar avatar-sm" src="" alt="">
+            <div class="story-viewer-info">
+                <div class="story-viewer-name" id="story-viewer-name">...</div>
+                <div class="story-viewer-time" id="story-viewer-time">...</div>
+            </div>
+            <button class="story-viewer-close" id="story-viewer-close">✕</button>
+        </div>
+        <div class="story-viewer-media" id="story-viewer-media"></div>
+        <div class="story-viewer-caption hidden" id="story-viewer-caption"></div>
+        <button class="story-nav story-nav-prev" id="story-prev">‹</button>
+        <button class="story-nav story-nav-next" id="story-next">›</button>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/stories.js') }}"></script>
 <script src="{{ url_for('static', filename='js/feed.js') }}"></script>
 {% endblock %}
