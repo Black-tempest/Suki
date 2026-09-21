@@ -67,6 +67,31 @@ Sukima.del = function (path) {
     return this.api(path, { method: 'DELETE' });
 };
 
+Sukima.upload = async function (file) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const headers = {};
+    if (this.token) {
+        headers['Authorization'] = 'Bearer ' + this.token;
+    }
+
+    const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: headers,
+        body: formData
+    });
+
+    if (res.status === 401) {
+        this.clearAuth();
+        window.location.href = '/login';
+        throw new Error('Not authenticated');
+    }
+
+    const data = await res.json();
+    return data;
+};
+
 Sukima.avatarUrl = function (user) {
     if (!user) return '';
     if (user.avatar) return user.avatar;
@@ -108,6 +133,12 @@ Sukima.formatDate = function (ms) {
     if (!ms) return '';
     const d = new Date(ms);
     return d.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+};
+
+Sukima.formatBytes = function (bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
 };
 
 window.showToast = function (message, type) {
@@ -168,12 +199,19 @@ Sukima.updateNavAvatar = function () {
 
 Sukima.setActiveNav = function () {
     const path = window.location.pathname;
-    document.querySelectorAll('.nav-link').forEach(function (link) {
+
+    document.querySelectorAll('.bottomnav-link').forEach(function (link) {
         const href = link.getAttribute('href');
-        if (href && path.indexOf(href) === 0) {
-            link.classList.add('active');
-        }
+        if (!href) return;
+
+        let active = false;
+        if (href === '/feed' && (path === '/feed' || path === '/')) active = true;
+        else if (href === '/profile' && (path === '/profile' || path.indexOf('/profile/') === 0)) active = true;
+        else if (path === href) active = true;
+
+        if (active) link.classList.add('active');
     });
+
     document.querySelectorAll('.sidebar-link').forEach(function (link) {
         const href = link.getAttribute('href');
         if (href && path.indexOf(href) === 0) {
@@ -291,17 +329,25 @@ Sukima.init = function () {
     this.initLogout();
     this.initSearch();
 
-    const navbar = document.getElementById('main-navbar');
+    const topbar = document.getElementById('main-navbar');
+    const bottomnav = document.getElementById('bottom-nav');
     const content = document.getElementById('main-content');
 
     if (this.isLoggedIn()) {
-        if (navbar) navbar.classList.remove('hidden');
-        if (content) content.style.paddingTop = '72px';
+        if (topbar) topbar.classList.remove('hidden');
+        if (bottomnav) bottomnav.classList.remove('hidden');
+        if (content) {
+            content.style.paddingTop = '64px';
+            content.style.paddingBottom = '64px';
+        }
         this.updateNavAvatar();
         this.updateNavBadges();
         setInterval(function () { Sukima.updateNavBadges(); }, 30000);
     } else {
-        if (content) content.style.paddingTop = '0';
+        if (content) {
+            content.style.paddingTop = '0';
+            content.style.paddingBottom = '0';
+        }
     }
 };
 
