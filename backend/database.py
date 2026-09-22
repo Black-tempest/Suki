@@ -87,6 +87,7 @@ def init():
             cover TEXT,
             bio TEXT DEFAULT '',
             location TEXT,
+            verified INTEGER DEFAULT 0,
             created_at INTEGER
         )
     """)
@@ -97,6 +98,9 @@ def init():
             user_id INTEGER NOT NULL,
             created_at INTEGER,
             expires_at INTEGER,
+            ip TEXT,
+            user_agent TEXT,
+            last_seen INTEGER,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
@@ -235,17 +239,61 @@ def init():
         )
     """)
 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            username TEXT PRIMARY KEY,
+            attempts INTEGER DEFAULT 0,
+            locked_until INTEGER DEFAULT 0,
+            last_attempt INTEGER
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS connection_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            ip TEXT,
+            user_agent TEXT,
+            device TEXT,
+            created_at INTEGER,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS password_resets (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            expires_at INTEGER,
+            used INTEGER DEFAULT 0,
+            created_at INTEGER,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
     if not _column_exists(cur, "users", "cover"):
         cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
 
     if not _column_exists(cur, "users", "location"):
         cur.execute("ALTER TABLE users ADD COLUMN location TEXT")
 
+    if not _column_exists(cur, "users", "verified"):
+        cur.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
+
     if not _column_exists(cur, "posts", "media_url"):
         cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
 
     if not _column_exists(cur, "posts", "media_type"):
         cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
+
+    if not _column_exists(cur, "sessions", "ip"):
+        cur.execute("ALTER TABLE sessions ADD COLUMN ip TEXT")
+
+    if not _column_exists(cur, "sessions", "user_agent"):
+        cur.execute("ALTER TABLE sessions ADD COLUMN user_agent TEXT")
+
+    if not _column_exists(cur, "sessions", "last_seen"):
+        cur.execute("ALTER TABLE sessions ADD COLUMN last_seen INTEGER")
 
     conn.commit()
     log("Database initialized (" + ("Turso" if _use_turso else "SQLite local") + ")")
@@ -321,7 +369,7 @@ def create_user(username, email, password_hash, display_name):
 
 
 def update_user(uid, fields):
-    allowed = ["display_name", "avatar", "cover", "bio", "location", "password_hash"]
+    allowed = ["display_name", "avatar", "cover", "bio", "location", "password_hash", "verified"]
     sets = []
     values = []
     for k, v in fields.items():
@@ -335,10 +383,10 @@ def update_user(uid, fields):
     return True
 
 
-def create_session(token, user_id, expires_at):
+def create_session(token, user_id, expires_at, ip=None, user_agent=None):
     execute(
-        "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-        (token, user_id, now_ms(), expires_at)
+        "INSERT INTO sessions (token, user_id, created_at, expires_at, ip, user_agent, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (token, user_id, now_ms(), expires_at, ip, user_agent, now_ms())
     )
 
 
@@ -350,5 +398,92 @@ def delete_session(token):
     execute("DELETE FROM sessions WHERE token = ?", (token,))
 
 
+def delete_user_sessions(user_id, except_token=None):
+    if except_token:
+        execute("DELETE FROM sessions WHERE user_id = ? AND token != ?", (user_id, except_token))
+    else:
+        execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+
+
 def delete_expired_sessions():
     execute("DELETE FROM sessions WHERE expires_at < ?", (now_ms(),))
+
+
+def get_user_sessions(user_id):
+    return fetch_all(
+        "SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY last_seen DESC",
+        (user_id, now_ms())
+    )
+
+
+def add_login_attempt(username):
+    row = fetch_one("SELECT * FROM login_attempts WHERE username = ?", (username,))
+    if row:
+        attempts = (row["attempts"] or 0) + 1
+        execute(
+            "UPDATE login_attempts SET attempts = ?, last_attempt = ? WHERE username = ?",
+            (attempts, now_ms(), username)
+        )
+        return attempts
+    execute(
+        "INSERT INTO login_attempts (username, attempts, last_attempt) VALUES (?, 1, ?)",
+        (username, now_ms())
+    )
+    return 1
+
+
+def reset_login_attempts(username):
+    execute("DELETE FROM login_attempts WHERE username = ?", (username,))
+
+
+def lock_user(username, duration_ms):
+    execute(
+        "UPDATE login_attempts SET locked_until = ? WHERE username = ?",
+        (now_ms() + duration_ms, username)
+    )
+
+
+def get_login_attempts(username):
+    return fetch_one("SELECT * FROM login_attempts WHERE username = ?", (username,))
+
+
+def add_connection_history(user_id, ip, user_agent, device):
+    execute(
+        "INSERT INTO connection_history (user_id, ip, user_agent, device, created_at) VALUES (?, ?, ?, ?, ?)",
+        (user_id, ip, user_agent, device, now_ms())
+    )
+    execute("""
+        DELETE FROM connection_history
+        WHERE user_id = ? AND id NOT IN (
+            SELECT id FROM connection_history
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            LIMIT 20
+        )
+    """, (user_id, user_id))
+
+
+def get_connection_history(user_id):
+    return fetch_all(
+        "SELECT * FROM connection_history WHERE user_id = ? ORDER BY created_at DESC LIMIT 20",
+        (user_id,)
+    )
+
+
+def create_password_reset(token, user_id, expires_at):
+    execute(
+        "INSERT INTO password_resets (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+        (token, user_id, expires_at, now_ms())
+    )
+
+
+def get_password_reset(token):
+    return fetch_one("SELECT * FROM password_resets WHERE token = ?", (token,))
+
+
+def mark_password_reset_used(token):
+    execute("UPDATE password_resets SET used = 1 WHERE token = ?", (token,))
+
+
+def delete_expired_password_resets():
+    execute("DELETE FROM password_resets WHERE expires_at < ? OR used = 1", (now_ms(),))
