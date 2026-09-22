@@ -95,22 +95,11 @@ def _row_to_dict(cur, row):
     return row
 
 
-def _column_exists(cur, table, column):
-    cur.execute("PRAGMA table_info(" + table + ")")
-    rows = cur.fetchall()
-    for row in rows:
-        if isinstance(row, dict):
-            name = row.get("name")
-        elif hasattr(row, "keys"):
-            try:
-                name = row["name"]
-            except Exception:
-                name = None
-        else:
-            name = row[1] if len(row) > 1 else None
-        if name == column:
-            return True
-    return False
+def _safe_alter(cur, table, column, definition):
+    try:
+        cur.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition)
+    except Exception:
+        pass
 
 
 def init():
@@ -312,29 +301,14 @@ def init():
             )
         """)
 
-        if not _column_exists(cur, "users", "cover"):
-            cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
-
-        if not _column_exists(cur, "users", "location"):
-            cur.execute("ALTER TABLE users ADD COLUMN location TEXT")
-
-        if not _column_exists(cur, "users", "verified"):
-            cur.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
-
-        if not _column_exists(cur, "posts", "media_url"):
-            cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
-
-        if not _column_exists(cur, "posts", "media_type"):
-            cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
-
-        if not _column_exists(cur, "sessions", "ip"):
-            cur.execute("ALTER TABLE sessions ADD COLUMN ip TEXT")
-
-        if not _column_exists(cur, "sessions", "user_agent"):
-            cur.execute("ALTER TABLE sessions ADD COLUMN user_agent TEXT")
-
-        if not _column_exists(cur, "sessions", "last_seen"):
-            cur.execute("ALTER TABLE sessions ADD COLUMN last_seen INTEGER")
+        _safe_alter(cur, "users", "cover", "TEXT")
+        _safe_alter(cur, "users", "location", "TEXT")
+        _safe_alter(cur, "users", "verified", "INTEGER DEFAULT 0")
+        _safe_alter(cur, "posts", "media_url", "TEXT")
+        _safe_alter(cur, "posts", "media_type", "TEXT")
+        _safe_alter(cur, "sessions", "ip", "TEXT")
+        _safe_alter(cur, "sessions", "user_agent", "TEXT")
+        _safe_alter(cur, "sessions", "last_seen", "INTEGER")
 
         conn.commit()
 
