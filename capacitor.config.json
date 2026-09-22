@@ -3,6 +3,14 @@
   "appName": "Sukima",
   "webDir": "mobile",
   "bundledWebRuntime": false,
+  "server": {
+    "allowNavigation": [
+      "nexa-65xu.onrender.com",
+      "*.onrender.com",
+      "i.ibb.co",
+      "*.ibb.co"
+    ]
+  },
   "android": {
     "backgroundColor": "#08080f",
     "allowMixedContent": true,
