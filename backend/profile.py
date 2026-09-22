@@ -15,6 +15,7 @@ def public_user(u):
         "display_name": u.get("display_name"),
         "avatar": u.get("avatar"),
         "bio": u.get("bio", ""),
+        "verified": u.get("verified", 0),
         "created_at": u.get("created_at")
     }
 
@@ -23,6 +24,8 @@ def enrich_profile(u, current_uid=None):
     if not u:
         return None
     p = public_user(u)
+    p["cover"] = u.get("cover")
+    p["location"] = u.get("location", "")
 
     posts = fetch_one("SELECT COUNT(*) AS c FROM posts WHERE user_id = ?", (u["id"],))
     p["posts_count"] = posts["c"] if posts else 0
@@ -54,7 +57,9 @@ def route_my_profile():
         return jsonify({"ok": False, "error": "Not authenticated"}), 401
 
     full = get_user_by_id(user["id"])
-    full.pop("password_hash", None)
+    if not full:
+        return jsonify({"ok": False, "error": "User not found"}), 404
+
     return jsonify({"ok": True, "profile": enrich_profile(full, user["id"])})
 
 
