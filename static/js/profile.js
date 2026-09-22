@@ -30,12 +30,21 @@ function renderProfile(profile) {
     const bio = document.getElementById('profile-bio');
     const location = document.getElementById('profile-location');
     const statsLine = document.getElementById('profile-stats-line');
+    const verifiedBadge = document.getElementById('profile-verified');
 
     if (avatar) avatar.src = Sukima.avatarUrl(profile);
     if (name) name.textContent = profile.display_name || profile.username;
     if (bio) bio.textContent = profile.bio || '';
     if (location) location.textContent = profile.location || 'Non spécifié';
     if (statsLine) statsLine.innerHTML = formatStatsLine(profile);
+
+    if (verifiedBadge) {
+        if (profile.verified) {
+            verifiedBadge.classList.remove('hidden');
+        } else {
+            verifiedBadge.classList.add('hidden');
+        }
+    }
 
     if (cover && profile.cover) {
         cover.style.backgroundImage = 'url(' + profile.cover + ')';
