@@ -4,11 +4,11 @@
   "webDir": "mobile",
   "bundledWebRuntime": false,
   "server": {
+    "url": "https://nexa-65xu.onrender.com",
+    "androidScheme": "https",
+    "cleartext": true,
     "allowNavigation": [
-      "nexa-65xu.onrender.com",
-      "*.onrender.com",
-      "i.ibb.co",
-      "*.ibb.co"
+      "nexa-65xu.onrender.com"
     ]
   },
   "android": {
