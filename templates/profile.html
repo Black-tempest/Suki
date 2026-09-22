@@ -114,6 +114,7 @@
     align-items: center;
     gap: 10px;
     margin-bottom: 8px;
+    flex-wrap: wrap;
 }
 
 .suk-name {
@@ -131,15 +132,23 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--accent));
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    display: flex;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 8px var(--primary-glow);
+    box-shadow: 0 0 12px rgba(124, 92, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+    animation: verifiedGlow 3s ease-in-out infinite;
+}
+
+.suk-verified svg {
+    display: block;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+@keyframes verifiedGlow {
+    0%, 100% { box-shadow: 0 0 12px rgba(124, 92, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4); }
+    50% { box-shadow: 0 0 20px rgba(0, 217, 255, 0.85), 0 2px 6px rgba(0, 0, 0, 0.4); }
 }
 
 .suk-stats-line {
@@ -363,7 +372,11 @@
     .suk-verified {
         width: 20px;
         height: 20px;
-        font-size: 11px;
+    }
+
+    .suk-verified svg {
+        width: 12px;
+        height: 12px;
     }
 
     .suk-stats-line {
@@ -426,7 +439,11 @@
         <div class="suk-info">
             <div class="suk-name-row">
                 <h1 id="profile-display-name" class="suk-name">...</h1>
-                <span class="suk-verified">✓</span>
+                <span class="suk-verified hidden" id="profile-verified" title="Compte vérifié">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="white">
+                        <path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>
+                    </svg>
+                </span>
             </div>
             <div class="suk-stats-line" id="profile-stats-line">...</div>
         </div>
@@ -510,7 +527,7 @@
 <div id="followers-modal" class="modal-overlay hidden">
     <div class="modal">
         <div class="modal-header">
-            <h2 id="followers-modal-title">Abonnés</h2>
+            <h2 id="followers-modal-title KO">Abonnés</h2>
             <button class="modal-close" id="close-followers-modal">✕</button>
         </div>
         <div class="modal-body" id="followers-list">
