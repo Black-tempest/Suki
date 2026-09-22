@@ -1,5 +1,5 @@
 import os
-import json
+import time
 from utils import log, now_ms
 
 TURSO_URL = os.environ.get("TURSO_URL", "").strip()
@@ -18,24 +18,65 @@ DB_PATH = os.path.join(
     "sukima.db"
 )
 
-_conn = None
 _use_turso = False
 
 
-def get_conn():
-    global _conn, _use_turso
-    if _conn is None:
-        if TURSO_URL and TURSO_TOKEN and _has_libsql:
-            _conn = libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN)
-            _use_turso = True
-            log("Connected to Turso: " + TURSO_URL)
-        else:
-            import sqlite3
-            os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-            _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-            _use_turso = False
-            log("Connected to local SQLite: " + DB_PATH)
-    return _conn
+def _create_conn():
+    global _use_turso
+    if TURSO_URL and TURSO_TOKEN and _has_libsql:
+        _use_turso = True
+        return libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN)
+    import sqlite3
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    _use_turso = False
+    return sqlite3.connect(DB_PATH, check_same_thread=False)
+
+
+def _is_stale_error(e):
+    msg = str(e).lower()
+    signals = [
+        "stream was idle",
+        "cannot commit",
+        "no transaction is active",
+        "sqlite_busy",
+        "stream error",
+        "connection closed",
+        "connection reset",
+        "broken pipe",
+    ]
+    for s in signals:
+        if s in msg:
+            return True
+    return False
+
+
+def _run_with_retry(operation):
+    last_err = None
+    for attempt in range(4):
+        conn = None
+        try:
+            conn = _create_conn()
+            result = operation(conn)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            return result
+        except Exception as e:
+            last_err = e
+            try:
+                if conn:
+                    conn.close()
+            except Exception:
+                pass
+            if _is_stale_error(e) and attempt < 3:
+                wait = 0.3 * (attempt + 1)
+                log("DB stale, retry " + str(attempt + 1) + "/3 in " + str(wait) + "s")
+                time.sleep(wait)
+                continue
+            raise
+    if last_err:
+        raise last_err
 
 
 def _row_to_dict(cur, row):
@@ -73,274 +114,280 @@ def _column_exists(cur, table, column):
 
 
 def init():
-    conn = get_conn()
-    cur = conn.cursor()
+    def op(conn):
+        cur = conn.cursor()
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            display_name TEXT,
-            avatar TEXT,
-            cover TEXT,
-            bio TEXT DEFAULT '',
-            location TEXT,
-            verified INTEGER DEFAULT 0,
-            created_at INTEGER
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                display_name TEXT,
+                avatar TEXT,
+                cover TEXT,
+                bio TEXT DEFAULT '',
+                location TEXT,
+                verified INTEGER DEFAULT 0,
+                created_at INTEGER
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            token TEXT PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            created_at INTEGER,
-            expires_at INTEGER,
-            ip TEXT,
-            user_agent TEXT,
-            last_seen INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at INTEGER,
+                expires_at INTEGER,
+                ip TEXT,
+                user_agent TEXT,
+                last_seen INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS follows (
-            follower_id INTEGER NOT NULL,
-            following_id INTEGER NOT NULL,
-            created_at INTEGER,
-            PRIMARY KEY (follower_id, following_id),
-            FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS follows (
+                follower_id INTEGER NOT NULL,
+                following_id INTEGER NOT NULL,
+                created_at INTEGER,
+                PRIMARY KEY (follower_id, following_id),
+                FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS posts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            content TEXT NOT NULL,
-            image TEXT,
-            media_url TEXT,
-            media_type TEXT,
-            created_at INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS posts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                image TEXT,
+                media_url TEXT,
+                media_type TEXT,
+                created_at INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS post_likes (
-            post_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            created_at INTEGER,
-            PRIMARY KEY (post_id, user_id),
-            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS post_likes (
+                post_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at INTEGER,
+                PRIMARY KEY (post_id, user_id),
+                FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS post_comments (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            post_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            content TEXT NOT NULL,
-            created_at INTEGER,
-            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS post_comments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                post_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                created_at INTEGER,
+                FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS groups_table (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            owner_id INTEGER NOT NULL,
-            is_private INTEGER DEFAULT 0,
-            avatar TEXT,
-            created_at INTEGER,
-            FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS groups_table (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                owner_id INTEGER NOT NULL,
+                is_private INTEGER DEFAULT 0,
+                avatar TEXT,
+                created_at INTEGER,
+                FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS group_members (
-            group_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            role TEXT DEFAULT 'member',
-            joined_at INTEGER,
-            PRIMARY KEY (group_id, user_id),
-            FOREIGN KEY (group_id) REFERENCES groups_table(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS group_members (
+                group_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                role TEXT DEFAULT 'member',
+                joined_at INTEGER,
+                PRIMARY KEY (group_id, user_id),
+                FOREIGN KEY (group_id) REFERENCES groups_table(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS group_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            group_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            content TEXT NOT NULL,
-            created_at INTEGER,
-            FOREIGN KEY (group_id) REFERENCES groups_table(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS group_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                group_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                created_at INTEGER,
+                FOREIGN KEY (group_id) REFERENCES groups_table(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS private_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            from_user INTEGER NOT NULL,
-            to_user INTEGER NOT NULL,
-            content TEXT NOT NULL,
-            is_read INTEGER DEFAULT 0,
-            created_at INTEGER,
-            FOREIGN KEY (from_user) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (to_user) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS private_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                from_user INTEGER NOT NULL,
+                to_user INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                is_read INTEGER DEFAULT 0,
+                created_at INTEGER,
+                FOREIGN KEY (from_user) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (to_user) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS notifications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            type TEXT NOT NULL,
-            ref_id INTEGER,
-            text TEXT,
-            is_read INTEGER DEFAULT 0,
-            created_at INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                ref_id INTEGER,
+                text TEXT,
+                is_read INTEGER DEFAULT 0,
+                created_at INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS stories (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            media_url TEXT NOT NULL,
-            media_type TEXT DEFAULT 'image',
-            caption TEXT DEFAULT '',
-            created_at INTEGER,
-            expires_at INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS stories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                media_url TEXT NOT NULL,
+                media_type TEXT DEFAULT 'image',
+                caption TEXT DEFAULT '',
+                created_at INTEGER,
+                expires_at INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS story_views (
-            story_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            viewed_at INTEGER,
-            PRIMARY KEY (story_id, user_id),
-            FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS story_views (
+                story_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                viewed_at INTEGER,
+                PRIMARY KEY (story_id, user_id),
+                FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS login_attempts (
-            username TEXT PRIMARY KEY,
-            attempts INTEGER DEFAULT 0,
-            locked_until INTEGER DEFAULT 0,
-            last_attempt INTEGER
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                username TEXT PRIMARY KEY,
+                attempts INTEGER DEFAULT 0,
+                locked_until INTEGER DEFAULT 0,
+                last_attempt INTEGER
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS connection_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            ip TEXT,
-            user_agent TEXT,
-            device TEXT,
-            created_at INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS connection_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                ip TEXT,
+                user_agent TEXT,
+                device TEXT,
+                created_at INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS password_resets (
-            token TEXT PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            expires_at INTEGER,
-            used INTEGER DEFAULT 0,
-            created_at INTEGER,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS password_resets (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                expires_at INTEGER,
+                used INTEGER DEFAULT 0,
+                created_at INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    if not _column_exists(cur, "users", "cover"):
-        cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
+        if not _column_exists(cur, "users", "cover"):
+            cur.execute("ALTER TABLE users ADD COLUMN cover TEXT")
 
-    if not _column_exists(cur, "users", "location"):
-        cur.execute("ALTER TABLE users ADD COLUMN location TEXT")
+        if not _column_exists(cur, "users", "location"):
+            cur.execute("ALTER TABLE users ADD COLUMN location TEXT")
 
-    if not _column_exists(cur, "users", "verified"):
-        cur.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
+        if not _column_exists(cur, "users", "verified"):
+            cur.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
 
-    if not _column_exists(cur, "posts", "media_url"):
-        cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
+        if not _column_exists(cur, "posts", "media_url"):
+            cur.execute("ALTER TABLE posts ADD COLUMN media_url TEXT")
 
-    if not _column_exists(cur, "posts", "media_type"):
-        cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
+        if not _column_exists(cur, "posts", "media_type"):
+            cur.execute("ALTER TABLE posts ADD COLUMN media_type TEXT")
 
-    if not _column_exists(cur, "sessions", "ip"):
-        cur.execute("ALTER TABLE sessions ADD COLUMN ip TEXT")
+        if not _column_exists(cur, "sessions", "ip"):
+            cur.execute("ALTER TABLE sessions ADD COLUMN ip TEXT")
 
-    if not _column_exists(cur, "sessions", "user_agent"):
-        cur.execute("ALTER TABLE sessions ADD COLUMN user_agent TEXT")
+        if not _column_exists(cur, "sessions", "user_agent"):
+            cur.execute("ALTER TABLE sessions ADD COLUMN user_agent TEXT")
 
-    if not _column_exists(cur, "sessions", "last_seen"):
-        cur.execute("ALTER TABLE sessions ADD COLUMN last_seen INTEGER")
+        if not _column_exists(cur, "sessions", "last_seen"):
+            cur.execute("ALTER TABLE sessions ADD COLUMN last_seen INTEGER")
 
-    conn.commit()
+        conn.commit()
+
+    _run_with_retry(op)
     log("Database initialized (" + ("Turso" if _use_turso else "SQLite local") + ")")
 
 
 def execute(query, params=(), commit=True):
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute(query, params)
-    if commit:
-        conn.commit()
-    return cur
+    def op(conn):
+        cur = conn.cursor()
+        cur.execute(query, params)
+        if commit:
+            conn.commit()
+        return cur
+    return _run_with_retry(op)
 
 
 def execute_last_id(query, params=()):
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute(query, params)
-    conn.commit()
+    def op(conn):
+        cur = conn.cursor()
+        cur.execute(query, params)
+        conn.commit()
 
-    if _use_turso:
-        try:
-            cur.execute("SELECT last_insert_rowid() AS lid")
-            row = cur.fetchone()
-            d = _row_to_dict(cur, row)
-            if d and d.get("lid") is not None:
-                return d["lid"]
-        except Exception:
-            pass
+        if _use_turso:
+            try:
+                cur.execute("SELECT last_insert_rowid() AS lid")
+                row = cur.fetchone()
+                d = _row_to_dict(cur, row)
+                if d and d.get("lid") is not None:
+                    return d["lid"]
+            except Exception:
+                pass
 
-    return getattr(cur, "lastrowid", None)
+        return getattr(cur, "lastrowid", None)
+    return _run_with_retry(op)
 
 
 def fetch_one(query, params=()):
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute(query, params)
-    row = cur.fetchone()
-    return _row_to_dict(cur, row)
+    def op(conn):
+        cur = conn.cursor()
+        cur.execute(query, params)
+        row = cur.fetchone()
+        return _row_to_dict(cur, row)
+    return _run_with_retry(op)
 
 
 def fetch_all(query, params=()):
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute(query, params)
-    rows = cur.fetchall()
-    return [_row_to_dict(cur, r) for r in rows]
+    def op(conn):
+        cur = conn.cursor()
+        cur.execute(query, params)
+        rows = cur.fetchall()
+        return [_row_to_dict(cur, r) for r in rows]
+    return _run_with_retry(op)
 
 
 def get_user_by_id(uid):
@@ -452,15 +499,6 @@ def add_connection_history(user_id, ip, user_agent, device):
         "INSERT INTO connection_history (user_id, ip, user_agent, device, created_at) VALUES (?, ?, ?, ?, ?)",
         (user_id, ip, user_agent, device, now_ms())
     )
-    execute("""
-        DELETE FROM connection_history
-        WHERE user_id = ? AND id NOT IN (
-            SELECT id FROM connection_history
-            WHERE user_id = ?
-            ORDER BY created_at DESC
-            LIMIT 20
-        )
-    """, (user_id, user_id))
 
 
 def get_connection_history(user_id):
