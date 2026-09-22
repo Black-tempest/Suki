@@ -190,7 +190,4 @@ def route_revoke_sessions(user_id):
 
 @admin.route("/admin", methods=["GET"])
 def page_admin():
-    user = get_current_user()
-    if not is_owner_account(user):
-        return "Accès refusé.", 403
     return render_template("admin.html")
