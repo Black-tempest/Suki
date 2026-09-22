@@ -3,67 +3,469 @@
 {% block title %}Profil — Sukima{% endblock %}
 
 {% block content %}
-<div class="fb-profile">
-    <div class="fb-cover" id="profile-cover">
-        <div class="fb-cover-overlay"></div>
-        <button class="fb-cover-cam hidden" id="cover-edit-btn" title="Changer la couverture">
+<style>
+.suk-profile {
+    max-width: 100%;
+    margin: 0 auto;
+    padding-bottom: 80px;
+    background: var(--bg);
+}
+
+.suk-cover {
+    position: relative;
+    width: 100%;
+    height: 220px !important;
+    max-height: 220px !important;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    overflow: visible !important;
+}
+
+.suk-cover-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.35) 100%);
+    pointer-events: none;
+}
+
+.suk-cover-cam {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 3;
+}
+
+.suk-cover-cam:hover {
+    background: rgba(124, 92, 255, 0.9);
+}
+
+.suk-profile-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 0 24px;
+    margin-top: -84px;
+    position: relative;
+    z-index: 2;
+}
+
+.suk-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.suk-avatar {
+    width: 168px !important;
+    height: 168px !important;
+    border-radius: 50% !important;
+    border: 5px solid var(--bg) !important;
+    object-fit: cover;
+    background: var(--bg-2);
+    display: block;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.suk-avatar-cam {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bg-2);
+    border: 3px solid var(--bg);
+    color: #fff;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 3;
+}
+
+.suk-avatar-cam:hover {
+    background: var(--primary);
+}
+
+.suk-info {
+    flex: 1;
+    padding-top: 94px;
+    min-width: 0;
+}
+
+.suk-name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.suk-name {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--text);
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.suk-verified {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px var(--primary-glow);
+}
+
+.suk-stats-line {
+    font-size: 15px;
+    color: var(--text-3);
+    font-weight: 500;
+}
+
+.suk-stats-line strong {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.suk-bio-section {
+    padding: 16px 24px 0;
+}
+
+.suk-bio {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 10px;
+}
+
+.suk-bio:empty {
+    display: none;
+}
+
+.suk-location {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text-2);
+    font-weight: 500;
+}
+
+.suk-actions {
+    display: flex;
+    gap: 8px;
+    padding: 16px 24px;
+    flex-wrap: wrap;
+}
+
+.suk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    flex: 1;
+    max-width: 100%;
+    min-height: 44px;
+}
+
+.suk-btn-icon {
+    font-size: 16px;
+}
+
+.suk-btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    color: #fff;
+    box-shadow: 0 4px 16px var(--primary-glow);
+}
+
+.suk-btn-ghost {
+    background: var(--bg-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.suk-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 24px;
+}
+
+.suk-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 24px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+}
+
+.suk-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.suk-tab {
+    padding: 14px 18px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.suk-tab.active {
+    color: var(--primary-2);
+    border-bottom-color: var(--primary);
+    font-weight: 700;
+}
+
+.suk-profile .profile-feed {
+    padding: 20px;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.about-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.about-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.about-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+}
+
+.about-row:last-child {
+    border-bottom: none;
+}
+
+.about-label {
+    font-size: 13.5px;
+    color: var(--text-3);
+    font-weight: 600;
+}
+
+.about-value {
+    font-size: 14px;
+    color: var(--text);
+    text-align: right;
+    word-break: break-word;
+}
+
+.profile-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.profile-media-grid .post-card {
+    margin-bottom: 0;
+}
+
+.profile-media-grid .post-media {
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+@media (max-width: 700px) {
+    .suk-cover {
+        height: 160px !important;
+        max-height: 160px !important;
+    }
+
+    .suk-profile-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 0 16px;
+        margin-top: -60px;
+        gap: 12px;
+    }
+
+    .suk-avatar {
+        width: 120px !important;
+        height: 120px !important;
+        border-width: 4px !important;
+    }
+
+    .suk-avatar-cam {
+        width: 36px;
+        height: 36px;
+        bottom: 8px;
+        right: 8px;
+        font-size: 14px;
+    }
+
+    .suk-info {
+        padding-top: 8px;
+        width: 100%;
+        text-align: center;
+    }
+
+    .suk-name-row {
+        justify-content: center;
+    }
+
+    .suk-name {
+        font-size: 24px;
+    }
+
+    .suk-verified {
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+    }
+
+    .suk-stats-line {
+        text-align: center;
+    }
+
+    .suk-bio-section {
+        padding: 14px 16px 0;
+        text-align: center;
+    }
+
+    .suk-location {
+        justify-content: center;
+    }
+
+    .suk-actions {
+        padding: 14px 16px;
+        gap: 8px;
+    }
+
+    .suk-btn {
+        padding: 10px 14px;
+        font-size: 13.5px;
+        flex: 1 1 45%;
+    }
+
+    .suk-tabs {
+        padding: 6px 12px 0;
+    }
+
+    .suk-tab {
+        padding: 12px 14px;
+        font-size: 13.5px;
+    }
+
+    .suk-profile .profile-feed {
+        padding: 14px 12px;
+    }
+}
+</style>
+
+<div class="suk-profile">
+    <div class="suk-cover" id="profile-cover">
+        <div class="suk-cover-overlay"></div>
+        <button class="suk-cover-cam hidden" id="cover-edit-btn" title="Changer la couverture">
             📷
         </button>
         <input type="file" id="cover-input" accept="image/*" hidden>
     </div>
 
-    <div class="fb-profile-header">
-        <div class="fb-avatar-wrap">
-            <img id="profile-avatar" class="fb-avatar" src="" alt="">
-            <button class="fb-avatar-cam hidden" id="avatar-edit-btn" title="Changer l'avatar">
+    <div class="suk-profile-header">
+        <div class="suk-avatar-wrap">
+            <img id="profile-avatar" class="suk-avatar" src="" alt="">
+            <button class="suk-avatar-cam hidden" id="avatar-edit-btn" title="Changer l'avatar">
                 📷
             </button>
             <input type="file" id="avatar-input" accept="image/*" hidden>
         </div>
 
-        <div class="fb-info">
-            <div class="fb-name-row">
-                <h1 id="profile-display-name" class="fb-name">...</h1>
-                <span class="fb-verified">✓</span>
+        <div class="suk-info">
+            <div class="suk-name-row">
+                <h1 id="profile-display-name" class="suk-name">...</h1>
+                <span class="suk-verified">✓</span>
             </div>
-            <div class="fb-stats-line" id="profile-stats-line">...</div>
+            <div class="suk-stats-line" id="profile-stats-line">...</div>
         </div>
     </div>
 
-    <div class="fb-bio-section">
-        <p id="profile-bio" class="fb-bio"></p>
-        <div class="fb-location">
+    <div class="suk-bio-section">
+        <p id="profile-bio" class="suk-bio"></p>
+        <div class="suk-location">
             <span>📍</span>
             <span id="profile-location">Non spécifié</span>
         </div>
     </div>
 
-    <div class="fb-actions">
-        <button id="story-add-profile-btn" class="fb-btn fb-btn-primary hidden">
-            <span class="fb-btn-icon">⊕</span>
+    <div class="suk-actions">
+        <button id="story-add-profile-btn" class="suk-btn suk-btn-primary hidden">
+            <span class="suk-btn-icon">⊕</span>
             <span>Ajouter à la story</span>
         </button>
-        <button id="edit-profile-btn" class="fb-btn fb-btn-ghost hidden">
-            <span class="fb-btn-icon">✏️</span>
+        <button id="edit-profile-btn" class="suk-btn suk-btn-ghost hidden">
+            <span class="suk-btn-icon">✏️</span>
             <span>Modifier le profil</span>
         </button>
-        <button id="follow-btn" class="fb-btn fb-btn-primary hidden">
-            <span class="fb-btn-icon">➕</span>
+        <button id="follow-btn" class="suk-btn suk-btn-primary hidden">
+            <span class="suk-btn-icon">➕</span>
             <span>Suivre</span>
         </button>
-        <button id="message-btn" class="fb-btn fb-btn-ghost hidden">
-            <span class="fb-btn-icon">💬</span>
+        <button id="message-btn" class="suk-btn suk-btn-ghost hidden">
+            <span class="suk-btn-icon">💬</span>
             <span>Message</span>
         </button>
     </div>
 
-    <div class="fb-divider"></div>
+    <div class="suk-divider"></div>
 
-    <div class="fb-tabs">
-        <button class="fb-tab active" data-tab="posts">Publications</button>
-        <button class="fb-tab" data-tab="photos">Photos</button>
-        <button class="fb-tab" data-tab="videos">Vidéos</button>
-        <button class="fb-tab" data-tab="about">À propos</button>
+    <div class="suk-tabs">
+        <button class="suk-tab active" data-tab="posts">Publications</button>
+        <button class="suk-tab" data-tab="photos">Photos</button>
+        <button class="suk-tab" data-tab="videos">Vidéos</button>
+        <button class="suk-tab" data-tab="about">À propos</button>
     </div>
 
     <div id="profile-posts" class="profile-feed">
