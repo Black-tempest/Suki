@@ -209,7 +209,7 @@
                 if (res.ok) {
                     showLoading();
                     setTimeout(function () {
-                        window.location.href = REDIRECT_URL;
+                        window.location.replace(REDIRECT_URL);
                     }, 400);
                     return;
                 }
@@ -261,4 +261,4 @@
         });
     </script>
 </body>
-  </html>
+    </html>
