@@ -197,6 +197,26 @@ Sukima.updateNavAvatar = function () {
     }
 };
 
+Sukima.checkAdminAccess = async function () {
+    const btn = document.getElementById('admin-nav-btn');
+    if (!btn) return;
+
+    try {
+        const res = await fetch('/api/admin/whoami', {
+            headers: { 'Authorization': 'Bearer ' + this.token }
+        });
+        const data = await res.json();
+
+        if (data.ok && data.is_owner_account) {
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+    } catch (e) {
+        btn.classList.add('hidden');
+    }
+};
+
 Sukima.setActiveNav = function () {
     const path = window.location.pathname;
 
@@ -342,6 +362,7 @@ Sukima.init = function () {
         }
         this.updateNavAvatar();
         this.updateNavBadges();
+        this.checkAdminAccess();
         setInterval(function () { Sukima.updateNavBadges(); }, 30000);
     } else {
         if (content) {
