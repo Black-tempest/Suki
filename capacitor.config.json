@@ -1,13 +1,11 @@
 {
   "appId": "com.sukima.app",
   "appName": "Sukima",
-  "webDir": "static",
+  "webDir": "mobile",
   "bundledWebRuntime": false,
-  "server": {
-    "url": "https://nexa-65xu.onrender.com",
-    "cleartext": true
-  },
   "android": {
-    "backgroundColor": "#08080f"
+    "backgroundColor": "#08080f",
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": false
   }
 }
