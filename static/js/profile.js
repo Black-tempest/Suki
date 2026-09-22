@@ -10,29 +10,32 @@ function getUsernameFromUrl() {
     return null;
 }
 
+function formatStatsLine(profile) {
+    const friendsCount = profile.friends_count || profile.followers_count || 0;
+    const postsCount = profile.posts_count || 0;
+
+    let line = '<strong>' + friendsCount + '</strong> ' + (friendsCount === 1 ? 'ami(e)' : 'ami(e)s');
+    line += ' · ';
+    line += '<strong>' + postsCount + '</strong> ' + (postsCount === 1 ? 'publication' : 'publications');
+
+    return line;
+}
+
 function renderProfile(profile) {
     document.title = (profile.display_name || profile.username) + ' — Sukima';
 
     const avatar = document.getElementById('profile-avatar');
     const cover = document.getElementById('profile-cover');
     const name = document.getElementById('profile-display-name');
-    const username = document.getElementById('profile-username');
     const bio = document.getElementById('profile-bio');
-    const joined = document.getElementById('profile-joined');
     const location = document.getElementById('profile-location');
-    const statPosts = document.getElementById('stat-posts');
-    const statFollowers = document.getElementById('stat-followers-count');
-    const statFollowing = document.getElementById('stat-following-count');
+    const statsLine = document.getElementById('profile-stats-line');
 
     if (avatar) avatar.src = Sukima.avatarUrl(profile);
     if (name) name.textContent = profile.display_name || profile.username;
-    if (username) username.textContent = '@' + profile.username;
     if (bio) bio.textContent = profile.bio || '';
-    if (joined) joined.textContent = Sukima.formatDate(profile.created_at);
     if (location) location.textContent = profile.location || 'Non spécifié';
-    if (statPosts) statPosts.textContent = profile.posts_count;
-    if (statFollowers) statFollowers.textContent = profile.followers_count;
-    if (statFollowing) statFollowing.textContent = profile.following_count;
+    if (statsLine) statsLine.innerHTML = formatStatsLine(profile);
 
     if (cover && profile.cover) {
         cover.style.backgroundImage = 'url(' + profile.cover + ')';
@@ -64,10 +67,8 @@ function renderProfile(profile) {
         if (messageBtn) messageBtn.classList.remove('hidden');
         if (followBtn) {
             followBtn.classList.remove('hidden');
-            const span = followBtn.querySelector('span');
-            if (span) span.textContent = profile.is_following ? '✓ Suivi' : '➕ Suivre';
-            followBtn.classList.toggle('btn-ghost', profile.is_following);
-            followBtn.classList.toggle('btn-primary', !profile.is_following);
+            const span = followBtn.querySelector('span:last-child');
+            if (span) span.textContent = profile.is_following ? 'Suivi' : 'Suivre';
         }
     }
 }
@@ -152,6 +153,11 @@ async function loadProfileFeed() {
     const container = document.getElementById('profile-posts');
     if (!container) return;
 
+    if (currentTab === 'about') {
+        renderAboutTab(container);
+        return;
+    }
+
     container.innerHTML = '<div class="loader">Chargement...</div>';
 
     let url = '/api/posts?author=' + profileUser.id + '&limit=30';
@@ -169,12 +175,18 @@ async function loadProfileFeed() {
             return;
         }
         if (data.posts.length === 0) {
-            const label = currentTab === 'posts' ? 'publication' : (currentTab === 'photos' ? 'photo' : 'vidéo');
+            const labels = {
+                posts: { icon: '📝', title: 'Aucune publication', sub: isOwnProfile ? 'Publie ton premier post !' : 'Cet utilisateur n\'a rien publié' },
+                photos: { icon: '🖼️', title: 'Aucune photo', sub: isOwnProfile ? 'Publie ta première photo !' : 'Cet utilisateur n\'a aucune photo' },
+                videos: { icon: '🎬', title: 'Aucune vidéo', sub: isOwnProfile ? 'Publie ta première vidéo !' : 'Cet utilisateur n\'a aucune vidéo' }
+            };
+            const l = labels[currentTab] || labels.posts;
+
             container.innerHTML = `
                 <div class="empty-state">
-                    <div class="empty-icon">${currentTab === 'videos' ? '🎬' : (currentTab === 'photos' ? '🖼️' : '📝')}</div>
-                    <div class="empty-title">Aucune ${label}</div>
-                    <div class="empty-sub">${isOwnProfile ? 'Publie ton premier contenu !' : 'Cet utilisateur n\'a rien publié'}</div>
+                    <div class="empty-icon">${l.icon}</div>
+                    <div class="empty-title">${l.title}</div>
+                    <div class="empty-sub">${l.sub}</div>
                 </div>
             `;
             return;
@@ -190,6 +202,52 @@ async function loadProfileFeed() {
     } catch (e) {
         container.innerHTML = '<div class="empty-state">❌ Erreur réseau</div>';
     }
+}
+
+function renderAboutTab(container) {
+    if (!profileUser) return;
+
+    const joined = profileUser.created_at
+        ? new Date(profileUser.created_at).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' })
+        : 'Non spécifié';
+
+    container.innerHTML = `
+        <div class="about-card">
+            <h3>📋 Informations</h3>
+            <div class="about-row">
+                <span class="about-label">Nom d'utilisateur</span>
+                <span class="about-value">@${Sukima.escapeHtml(profileUser.username)}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Nom affiché</span>
+                <span class="about-value">${Sukima.escapeHtml(profileUser.display_name || profileUser.username)}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Bio</span>
+                <span class="about-value">${Sukima.escapeHtml(profileUser.bio || 'Aucune bio')}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Localisation</span>
+                <span class="about-value">${Sukima.escapeHtml(profileUser.location || 'Non spécifié')}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Membre depuis</span>
+                <span class="about-value">${joined}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Publications</span>
+                <span class="about-value">${profileUser.posts_count || 0}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Abonnés</span>
+                <span class="about-value">${profileUser.followers_count || 0}</span>
+            </div>
+            <div class="about-row">
+                <span class="about-label">Abonnements</span>
+                <span class="about-value">${profileUser.following_count || 0}</span>
+            </div>
+        </div>
+    `;
 }
 
 function attachPostHandlers() {
@@ -288,9 +346,9 @@ async function loadComments(postId, container) {
 }
 
 function initTabs() {
-    document.querySelectorAll('.profile-tab').forEach(function (btn) {
+    document.querySelectorAll('.suk-tab').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            document.querySelectorAll('.profile-tab').forEach(function (b) {
+            document.querySelectorAll('.suk-tab').forEach(function (b) {
                 b.classList.remove('active');
             });
             btn.classList.add('active');
@@ -311,18 +369,15 @@ function initFollowButton() {
         try {
             const res = await Sukima.post('/api/profile/' + profileUser.id + '/follow');
             if (res.ok) {
-                const followers = document.getElementById('stat-followers-count');
-                if (followers) followers.textContent = res.followers_count;
+                profileUser.followers_count = res.followers_count;
+                const statsLine = document.getElementById('profile-stats-line');
+                if (statsLine) statsLine.innerHTML = formatStatsLine(profileUser);
 
-                const span = btn.querySelector('span');
+                const span = btn.querySelector('span:last-child');
                 if (res.following) {
-                    if (span) span.textContent = '✓ Suivi';
-                    btn.classList.remove('btn-primary');
-                    btn.classList.add('btn-ghost');
+                    if (span) span.textContent = 'Suivi';
                 } else {
-                    if (span) span.textContent = '➕ Suivre';
-                    btn.classList.remove('btn-ghost');
-                    btn.classList.add('btn-primary');
+                    if (span) span.textContent = 'Suivre';
                 }
             }
         } catch (e) {}
@@ -557,8 +612,6 @@ function initFollowersModal() {
     const closeBtn = document.getElementById('close-followers-modal');
     const title = document.getElementById('followers-modal-title');
     const list = document.getElementById('followers-list');
-    const statFollowers = document.getElementById('stat-followers');
-    const statFollowing = document.getElementById('stat-following');
 
     if (!modal) return;
 
@@ -602,11 +655,13 @@ function initFollowersModal() {
         }
     }
 
-    if (statFollowers) {
-        statFollowers.addEventListener('click', function () { showList('followers'); });
-    }
-    if (statFollowing) {
-        statFollowing.addEventListener('click', function () { showList('following'); });
+    const statsLine = document.getElementById('profile-stats-line');
+    if (statsLine) {
+        statsLine.addEventListener('click', function (e) {
+            if (e.target.tagName === 'STRONG') {
+                showList('followers');
+            }
+        });
     }
 }
 
