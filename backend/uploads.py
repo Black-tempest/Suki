@@ -1,14 +1,14 @@
 import os
-import time
-import secrets
+import base64
+import requests
 from flask import Blueprint, request, jsonify
 from auth import get_current_user
 from utils import log
 
 uploads = Blueprint("uploads", __name__)
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads")
+IMGBB_KEY = os.environ.get("IMGBB_KEY", "").strip()
+IMGBB_URL = "https://api.imgbb.com/1/upload"
 
 ALLOWED_EXTENSIONS = {
     "jpg", "jpeg", "png", "gif", "webp",
@@ -18,12 +18,7 @@ ALLOWED_EXTENSIONS = {
 IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "webp"}
 VIDEO_EXTENSIONS = {"mp4", "webm", "mov", "avi"}
 
-MAX_FILE_SIZE = 20 * 1024 * 1024
-
-
-def ensure_dir():
-    if not os.path.exists(UPLOAD_DIR):
-        os.makedirs(UPLOAD_DIR, exist_ok=True)
+MAX_FILE_SIZE = 32 * 1024 * 1024
 
 
 def get_ext(filename):
@@ -38,6 +33,34 @@ def get_media_type(ext):
     if ext in VIDEO_EXTENSIONS:
         return "video"
     return "unknown"
+
+
+def upload_to_imgbb(file_bytes, filename):
+    if not IMGBB_KEY:
+        raise Exception("IMGBB_KEY not configured")
+
+    encoded = base64.b64encode(file_bytes).decode("utf-8")
+
+    payload = {
+        "key": IMGBB_KEY,
+        "image": encoded,
+        "name": filename
+    }
+
+    res = requests.post(IMGBB_URL, data=payload, timeout=60)
+    if res.status_code != 200:
+        raise Exception("imgbb HTTP " + str(res.status_code))
+
+    data = res.json()
+    if not data.get("success"):
+        err = data.get("error", {}).get("message", "Unknown error")
+        raise Exception("imgbb error: " + str(err))
+
+    url = data["data"].get("url") or data["data"].get("display_url")
+    if not url:
+        raise Exception("imgbb no url in response")
+
+    return url
 
 
 @uploads.route("/api/upload", methods=["POST"])
@@ -58,25 +81,23 @@ def route_upload():
     if ext not in ALLOWED_EXTENSIONS:
         return jsonify({"ok": False, "error": "File type not allowed"}), 400
 
-    file.seek(0, os.SEEK_END)
-    size = file.tell()
-    file.seek(0)
+    file_bytes = file.read()
+    size = len(file_bytes)
 
     if size > MAX_FILE_SIZE:
-        return jsonify({"ok": False, "error": "File too large (max 20 MB)"}), 400
+        return jsonify({"ok": False, "error": "File too large (max 32 MB)"}), 400
+
+    media_type = get_media_type(ext)
+
+    if media_type == "video":
+        return jsonify({
+            "ok": False,
+            "error": "Les vidéos ne sont pas encore supportées. Utilise une image."
+        }), 400
 
     try:
-        ensure_dir()
-        random_name = secrets.token_hex(8) + "_" + str(int(time.time()))
-        filename = random_name + "." + ext
-        filepath = os.path.join(UPLOAD_DIR, filename)
-
-        file.save(filepath)
-
-        url = "/static/uploads/" + filename
-        media_type = get_media_type(ext)
-
-        log("Upload: " + filename + " (" + str(size) + " bytes)")
+        url = upload_to_imgbb(file_bytes, file.filename)
+        log("Upload to imgbb: " + url + " (" + str(size) + " bytes)")
 
         return jsonify({
             "ok": True,
