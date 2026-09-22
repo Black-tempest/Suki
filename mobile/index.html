@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#08080f">
+    <title>Sukima</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #08080f;
+            color: #f0f0f8;
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 15% 0%, rgba(124, 92, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 85% 100%, rgba(0, 217, 255, 0.1) 0%, transparent 40%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .splash {
+            text-align: center;
+            padding: 40px 20px;
+            max-width: 400px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .logo {
+            width: 140px;
+            height: 140px;
+            border-radius: 32px;
+            object-fit: cover;
+            margin: 0 auto 28px;
+            box-shadow: 0 20px 60px rgba(124, 92, 255, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .brand {
+            font-size: 42px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #9d7aff, #00d9ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1.5px;
+            margin-bottom: 12px;
+        }
+
+        .tagline {
+            font-size: 14px;
+            color: #a8a8c0;
+            margin-bottom: 50px;
+        }
+
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid rgba(124, 92, 255, 0.2);
+            border-top-color: #7c5cff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .status {
+            font-size: 13px;
+            color: #6a6a85;
+            margin-bottom: 20px;
+        }
+
+        .offline {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .offline.active {
+            display: block;
+        }
+
+        .offline .spinner {
+            display: none;
+        }
+
+        .offline-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .offline h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #f0f0f8;
+        }
+
+        .offline p {
+            font-size: 14px;
+            color: #a8a8c0;
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .btn-retry {
+            padding: 14px 32px;
+            border-radius: 100px;
+            background: linear-gradient(135deg, #7c5cff, #9d7aff);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(124, 92, 255, 0.4);
+            transition: transform 0.2s ease;
+        }
+
+        .btn-retry:active {
+            transform: scale(0.96);
+        }
+
+        .version {
+            position: fixed;
+            bottom: 24px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 11px;
+            color: #45455c;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 20px 60px rgba(124, 92, 255, 0.5); }
+            50% { transform: scale(1.04); box-shadow: 0 20px 80px rgba(124, 92, 255, 0.7); }
+        }
+    </style>
+</head>
+<body>
+    <div class="splash">
+        <img
+            class="logo"
+            src="https://i.ibb.co/KxCGWWPB/1789911673994.jpg"
+            alt="Sukima"
+            onerror="this.style.display='none'"
+        >
+
+        <h1 class="brand">Sukima</h1>
+        <p class="tagline">Réseau social moderne</p>
+
+        <div class="loading-state" id="loading-state">
+            <div class="spinner"></div>
+            <p class="status" id="status-text">Connexion au serveur...</p>
+        </div>
+
+        <div class="offline" id="offline-state">
+            <div class="offline-icon">📡</div>
+            <h2>Pas de connexion</h2>
+            <p>Impossible de joindre Sukima.<br>Vérifie ta connexion internet et réessaie.</p>
+            <button class="btn-retry" id="retry-btn">Réessayer</button>
+        </div>
+    </div>
+
+    <div class="version">v1.0.0</div>
+
+    <script>
+        const SERVER = 'https://nexa-65xu.onrender.com';
+        const CHECK_URL = SERVER + '/api/health';
+        const REDIRECT_URL = SERVER + '/feed';
+
+        let attempts = 0;
+        const MAX_ATTEMPTS = 3;
+
+        async function checkConnection() {
+            attempts++;
+            const statusText = document.getElementById('status-text');
+            if (statusText) {
+                statusText.textContent = 'Connexion au serveur... (tentative ' + attempts + ')';
+            }
+
+            try {
+                const controller = new AbortController();
+                const timeout = setTimeout(function () { controller.abort(); }, 8000);
+
+                const res = await fetch(CHECK_URL, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeout);
+
+                if (res.ok) {
+                    showLoading();
+                    setTimeout(function () {
+                        window.location.href = REDIRECT_URL;
+                    }, 400);
+                    return;
+                }
+            } catch (e) {
+                console.log('Connection failed:', e.message);
+            }
+
+            if (attempts < MAX_ATTEMPTS) {
+                setTimeout(checkConnection, 1500);
+            } else {
+                showOffline();
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading-state').style.display = 'block';
+            document.getElementById('offline-state').classList.remove('active');
+            document.getElementById('status-text').textContent = 'Connexion réussie !';
+            document.querySelector('.spinner').style.borderTopColor = '#00d68f';
+        }
+
+        function showOffline() {
+            document.getElementById('loading-state').style.display = 'none';
+            document.getElementById('offline-state').classList.add('active');
+        }
+
+        document.getElementById('retry-btn').addEventListener('click', function () {
+            attempts = 0;
+            document.getElementById('loading-state').style.display = 'block';
+            document.getElementById('offline-state').classList.remove('active');
+            checkConnection();
+        });
+
+        if (navigator.onLine === false) {
+            showOffline();
+        } else {
+            checkConnection();
+        }
+
+        window.addEventListener('online', function () {
+            console.log('Back online');
+            attempts = 0;
+            checkConnection();
+        });
+
+        window.addEventListener('offline', function () {
+            console.log('Went offline');
+            showOffline();
+        });
+    </script>
+</body>
+  </html>
