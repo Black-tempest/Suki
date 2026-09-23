@@ -21,6 +21,15 @@ function formatStatsLine(profile) {
     return line;
 }
 
+function verifiedBadgeHtml(verified, size) {
+    if (!verified) return '';
+    const cls = 'suk-verified-inline' + (size ? ' ' + size : '');
+    return '<span class="' + cls + '">' +
+        '<svg viewBox="0 0 24 24" fill="white">' +
+        '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>' +
+        '</svg></span>';
+}
+
 function renderProfile(profile) {
     document.title = (profile.display_name || profile.username) + ' — Sukima';
 
@@ -126,7 +135,10 @@ function postHtml(post) {
             <div class="post-header">
                 <img class="avatar" src="${Sukima.avatarUrl(author)}" alt="">
                 <div class="post-author">
-                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">${Sukima.escapeHtml(author.display_name || author.username)}</a>
+                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">
+                        ${Sukima.escapeHtml(author.display_name || author.username)}
+                        ${verifiedBadgeHtml(author.verified, 'sm')}
+                    </a>
                     <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
                 </div>
             </div>
@@ -343,7 +355,10 @@ async function loadComments(postId, container) {
                 <div class="comment">
                     <img class="avatar avatar-sm" src="${Sukima.avatarUrl(a)}" alt="">
                     <div class="comment-body">
-                        <div class="comment-author">${Sukima.escapeHtml(a.display_name || a.username)}</div>
+                        <div class="comment-author">
+                            ${Sukima.escapeHtml(a.display_name || a.username)}
+                            ${verifiedBadgeHtml(a.verified, 'sm')}
+                        </div>
                         <div class="comment-text">${Sukima.escapeHtml(c.content)}</div>
                     </div>
                 </div>
@@ -652,7 +667,10 @@ function initFollowersModal() {
                     <a href="/profile/${Sukima.escapeHtml(u.username)}" class="suggestion">
                         <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
                         <div class="suggestion-info">
-                            <div class="suggestion-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                            <div class="suggestion-name">
+                                ${Sukima.escapeHtml(u.display_name || u.username)}
+                                ${verifiedBadgeHtml(u.verified, 'sm')}
+                            </div>
                             <div class="suggestion-username">@${Sukima.escapeHtml(u.username)}</div>
                         </div>
                         <span class="suggestion-arrow">→</span>
