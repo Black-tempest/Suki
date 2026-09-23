@@ -1,4 +1,4 @@
-from flask_socketio import SocketIO, emit, join_room, leave_room, rooms
+from flask_socketio import SocketIO, emit, join_room, leave_room
 from flask import request
 from database import execute, fetch_one, fetch_all, get_user_by_id, get_session
 from utils import clean_text, now_ms, log
@@ -27,7 +27,8 @@ def public_user(u):
         "id": u["id"],
         "username": u["username"],
         "display_name": u.get("display_name"),
-        "avatar": u.get("avatar")
+        "avatar": u.get("avatar"),
+        "verified": u.get("verified", 0)
     }
 
 
