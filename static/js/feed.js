@@ -1,11 +1,44 @@
 let currentUser = null;
 let pendingMedia = null;
+let activeReactionPicker = null;
+let longPressTimer = null;
+
+const REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
+
+function verifiedBadgeHtml(verified, size) {
+    if (!verified) return '';
+    const cls = 'suk-verified-inline' + (size ? ' ' + size : '');
+    return '<span class="' + cls + '">' +
+        '<svg viewBox="0 0 24 24" fill="white">' +
+        '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>' +
+        '</svg></span>';
+}
+
+function reactionsSummaryHtml(post) {
+    const reactions = post.reactions || {};
+    const keys = Object.keys(reactions);
+    if (keys.length === 0) return '';
+
+    const total = keys.reduce(function (sum, k) { return sum + reactions[k]; }, 0);
+    if (total === 0) return '';
+
+    const sorted = keys.sort(function (a, b) { return reactions[b] - reactions[a]; });
+    const topEmojis = sorted.slice(0, 3).join('');
+
+    return `
+        <div class="post-reactions-summary">
+            <span class="reactions-emojis">${topEmojis}</span>
+            <span class="reactions-count">${total}</span>
+        </div>
+    `;
+}
 
 function postHtml(post) {
     const author = post.author || {};
     const avatar = Sukima.avatarUrl(author);
     const liked = post.liked ? 'liked' : '';
-    const likeIcon = post.liked ? '❤️' : '🤍';
+    const myReaction = post.my_reaction || '';
+    const mainIcon = myReaction || '👍';
 
     let mediaHtml = '';
     if (post.media_url) {
@@ -22,27 +55,33 @@ function postHtml(post) {
         ? `<div class="post-content">${Sukima.escapeHtml(post.content)}</div>`
         : '';
 
+    const canDelete = currentUser && currentUser.id === author.id;
+
     return `
         <div class="post-card" data-post-id="${post.id}" id="post-${post.id}">
             <div class="post-header">
                 <img class="avatar" src="${avatar}" alt="">
                 <div class="post-author">
-                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">${Sukima.escapeHtml(author.display_name || author.username)}</a>
+                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">
+                        ${Sukima.escapeHtml(author.display_name || author.username)}
+                        ${verifiedBadgeHtml(author.verified, 'sm')}
+                    </a>
                     <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
                 </div>
             </div>
             ${contentHtml}
             ${mediaHtml}
+            ${reactionsSummaryHtml(post)}
             <div class="post-actions">
-                <button class="post-action ${liked}" data-action="like">
-                    <span>${likeIcon}</span>
-                    <span class="like-count">${post.likes_count || 0}</span>
+                <button class="post-action reaction-btn ${liked}" data-action="react" data-reaction="${myReaction}">
+                    <span class="reaction-icon">${mainIcon}</span>
+                    <span class="reaction-label">${myReaction ? 'Réagi' : 'Réagir'}</span>
                 </button>
                 <button class="post-action" data-action="comment">
                     <span>💬</span>
-                    <span>${post.comments_count || 0}</span>
+                    <span>Commenter</span>
                 </button>
-                ${currentUser && currentUser.id === author.id ? `
+                ${canDelete ? `
                     <button class="post-action post-action-delete" data-action="delete">
                         <span>🗑️</span>
                     </button>
@@ -88,23 +127,9 @@ function attachPostHandlers() {
     document.querySelectorAll('.post-card').forEach(function (card) {
         const postId = card.getAttribute('data-post-id');
 
-        const likeBtn = card.querySelector('[data-action="like"]');
-        if (likeBtn) {
-            likeBtn.addEventListener('click', async function () {
-                try {
-                    const res = await Sukima.post('/api/posts/' + postId + '/like');
-                    if (res.ok) {
-                        if (res.liked) {
-                            likeBtn.classList.add('liked');
-                            likeBtn.querySelector('span:first-child').textContent = '❤️';
-                        } else {
-                            likeBtn.classList.remove('liked');
-                            likeBtn.querySelector('span:first-child').textContent = '🤍';
-                        }
-                        likeBtn.querySelector('.like-count').textContent = res.count;
-                    }
-                } catch (e) {}
-            });
+        const reactBtn = card.querySelector('[data-action="react"]');
+        if (reactBtn) {
+            initReactionButton(reactBtn, postId, card);
         }
 
         const commentBtn = card.querySelector('[data-action="comment"]');
@@ -148,13 +173,184 @@ function attachPostHandlers() {
                     if (res.ok) {
                         input.value = '';
                         loadComments(postId, commentsBox.querySelector('.comments-list'));
-                        const countSpan = commentBtn.querySelector('span:last-child');
-                        if (countSpan) countSpan.textContent = parseInt(countSpan.textContent) + 1;
                     }
                 } catch (e) {}
             });
         }
     });
+}
+
+function initReactionButton(btn, postId, card) {
+    let longPressTriggered = false;
+    let startX, startY, moved = false;
+
+    function startPress(e) {
+        longPressTriggered = false;
+        moved = false;
+        const point = e.touches ? e.touches[0] : e;
+        startX = point.clientX;
+        startY = point.clientY;
+
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(function () {
+            if (!moved) {
+                longPressTriggered = true;
+                showReactionPicker(btn, postId, card);
+            }
+        }, 450);
+    }
+
+    function movePress(e) {
+        if (!startX) return;
+        const point = e.touches ? e.touches[0] : e;
+        const dx = Math.abs(point.clientX - startX);
+        const dy = Math.abs(point.clientY - startY);
+        if (dx > 10 || dy > 10) {
+            moved = true;
+            clearTimeout(longPressTimer);
+        }
+    }
+
+    function endPress(e) {
+        clearTimeout(longPressTimer);
+        if (!longPressTriggered && !moved) {
+            e.preventDefault();
+            sendReaction(postId, card, btn.dataset.reaction || '❤️');
+        }
+        startX = startY = null;
+    }
+
+    btn.addEventListener('touchstart', startPress, { passive: true });
+    btn.addEventListener('touchmove', movePress, { passive: true });
+    btn.addEventListener('touchend', endPress);
+    btn.addEventListener('touchcancel', function () {
+        clearTimeout(longPressTimer);
+    });
+
+    btn.addEventListener('mousedown', startPress);
+    btn.addEventListener('mousemove', movePress);
+    btn.addEventListener('mouseup', endPress);
+    btn.addEventListener('mouseleave', function () {
+        clearTimeout(longPressTimer);
+    });
+
+    btn.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        showReactionPicker(btn, postId, card);
+    });
+}
+
+function showReactionPicker(anchorBtn, postId, card) {
+    closeReactionPicker();
+
+    const picker = document.createElement('div');
+    picker.className = 'reaction-picker';
+    picker.innerHTML = REACTIONS.map(function (r) {
+        return `<button class="reaction-option" data-emoji="${r}">${r}</button>`;
+    }).join('');
+
+    document.body.appendChild(picker);
+
+    const rect = anchorBtn.getBoundingClientRect();
+    const pickerRect = picker.getBoundingClientRect();
+
+    let left = rect.left + (rect.width / 2) - (pickerRect.width / 2);
+    let top = rect.top - pickerRect.height - 10;
+
+    if (left < 8) left = 8;
+    if (left + pickerRect.width > window.innerWidth - 8) {
+        left = window.innerWidth - pickerRect.width - 8;
+    }
+    if (top < 8) {
+        top = rect.bottom + 10;
+    }
+
+    picker.style.left = left + 'px';
+    picker.style.top = top + 'px';
+
+    picker.querySelectorAll('.reaction-option').forEach(function (opt) {
+        opt.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const emoji = opt.getAttribute('data-emoji');
+            sendReaction(postId, card, emoji);
+            closeReactionPicker();
+        });
+    });
+
+    setTimeout(function () {
+        activeReactionPicker = picker;
+        document.addEventListener('click', outsideClick);
+        document.addEventListener('touchstart', outsideTouch);
+    }, 10);
+}
+
+function outsideClick(e) {
+    if (activeReactionPicker && !activeReactionPicker.contains(e.target)) {
+        closeReactionPicker();
+    }
+}
+
+function outsideTouch(e) {
+    if (activeReactionPicker && !activeReactionPicker.contains(e.target)) {
+        closeReactionPicker();
+    }
+}
+
+function closeReactionPicker() {
+    if (activeReactionPicker && activeReactionPicker.parentNode) {
+        activeReactionPicker.parentNode.removeChild(activeReactionPicker);
+    }
+    activeReactionPicker = null;
+    document.removeEventListener('click', outsideClick);
+    document.removeEventListener('touchstart', outsideTouch);
+}
+
+async function sendReaction(postId, card, emoji) {
+    try {
+        const res = await Sukima.post('/api/posts/' + postId + '/like', { reaction: emoji });
+        if (!res.ok) return;
+
+        const btn = card.querySelector('[data-action="react"]');
+        const icon = btn.querySelector('.reaction-icon');
+        const label = btn.querySelector('.reaction-label');
+
+        if (res.liked) {
+            btn.classList.add('liked');
+            icon.textContent = res.my_reaction;
+            btn.dataset.reaction = res.my_reaction;
+            label.textContent = 'Réagi';
+        } else {
+            btn.classList.remove('liked');
+            icon.textContent = '👍';
+            btn.dataset.reaction = '';
+            label.textContent = 'Réagir';
+        }
+
+        let summary = card.querySelector('.post-reactions-summary');
+        const reactions = res.reactions || {};
+        const keys = Object.keys(reactions);
+        const total = keys.reduce(function (sum, k) { return sum + reactions[k]; }, 0);
+
+        if (total === 0) {
+            if (summary) summary.remove();
+        } else {
+            const sorted = keys.sort(function (a, b) { return reactions[b] - reactions[a]; });
+            const topEmojis = sorted.slice(0, 3).join('');
+            const html = `
+                <span class="reactions-emojis">${topEmojis}</span>
+                <span class="reactions-count">${total}</span>
+            `;
+            if (summary) {
+                summary.innerHTML = html;
+            } else {
+                summary = document.createElement('div');
+                summary.className = 'post-reactions-summary';
+                summary.innerHTML = html;
+                card.querySelector('.post-actions').insertAdjacentElement('beforebegin', summary);
+            }
+        }
+    } catch (e) {}
 }
 
 async function loadComments(postId, container) {
@@ -171,7 +367,10 @@ async function loadComments(postId, container) {
                 <div class="comment">
                     <img class="avatar avatar-sm" src="${Sukima.avatarUrl(a)}" alt="">
                     <div class="comment-body">
-                        <div class="comment-author">${Sukima.escapeHtml(a.display_name || a.username)}</div>
+                        <div class="comment-author">
+                            ${Sukima.escapeHtml(a.display_name || a.username)}
+                            ${verifiedBadgeHtml(a.verified, 'sm')}
+                        </div>
                         <div class="comment-text">${Sukima.escapeHtml(c.content)}</div>
                     </div>
                 </div>
@@ -218,8 +417,6 @@ function initUpload() {
     const mediaInput = document.getElementById('media-input');
     const removeBtn = document.getElementById('media-preview-remove');
     const progress = document.getElementById('upload-progress');
-    const progressBar = document.getElementById('upload-progress-bar');
-    const progressText = document.getElementById('upload-progress-text');
 
     if (mediaBtn && mediaInput) {
         mediaBtn.addEventListener('click', function () {
@@ -237,8 +434,6 @@ function initUpload() {
             }
 
             if (progress) progress.classList.remove('hidden');
-            if (progressBar) progressBar.style.width = '0%';
-            if (progressText) progressText.textContent = '0%';
 
             try {
                 const res = await Sukima.upload(file);
@@ -375,7 +570,10 @@ async function loadSuggestions() {
                 <a href="/profile/${Sukima.escapeHtml(u.username)}" class="suggestion">
                     <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
                     <div class="suggestion-info">
-                        <div class="suggestion-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                        <div class="suggestion-name">
+                            ${Sukima.escapeHtml(u.display_name || u.username)}
+                            ${verifiedBadgeHtml(u.verified, 'sm')}
+                        </div>
                         <div class="suggestion-username">@${Sukima.escapeHtml(u.username)}</div>
                     </div>
                     <span class="suggestion-arrow">→</span>
