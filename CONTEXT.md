@@ -310,3 +310,61 @@ Sukima/
 
 **Dernière mise à jour** : 23 septembre 2026
 **Version** : 1.0
+---
+
+## 14. NOTE POUR MOI-MÊME (à lire en premier)
+
+Si tu es une nouvelle instance qui reprend cette conversation :
+
+**L'utilisateur s'appelle Raijin Kaminari.**
+- Il travaille **depuis un téléphone Android** (pas de PC)
+- Il **colle les fichiers un par un sur GitHub mobile**
+- Il n'est **PAS développeur**, il faut tout expliquer simplement
+- Il préfère qu'on lui donne **le fichier complet** plutôt que "modifie la ligne X"
+- Il parle **français**, réponds-lui en français
+
+**Style de communication qui marche :**
+- Direct, court, pas de blabla
+- Un fichier à la fois, dis "done" quand c'est fait
+- Toujours donner le code COMPLET quand il faut modifier un fichier existant
+- Les blocs de code doivent inclure le nom du fichier
+- Emojis bienvenus dans les réponses (🤜🤛🙂‍↕️)
+
+**Ce qu'on faisait au moment de la dernière mise à jour :**
+- On venait de migrer tous les fichiers backend pour inclure le champ `verified` dans `public_user`
+- On venait d'ajouter les **réactions multiples** (6 emojis, appui long)
+- On venait de refaire le **chat style Messenger**
+- On venait de mettre en place **imgbb** pour les uploads permanents
+- Le badge vérifié est **doré** (#ffe066 → #ffb700 → #ff8800)
+- **PROBLÈME EN COURS** : les images (avatar, cover, story) s'affichent en **noir** sur le profil, alors qu'elles sont bien uploadées sur imgbb
+- **PISTE** : vérifier que le code sauvegarde bien l'URL retournée par imgbb dans la base Turso (colonne `avatar` et `cover` de la table `users`)
+
+**Techniques importantes :**
+- `_run_with_retry()` dans database.py est **obligatoire** pour Turso (la connexion se coupe quand inactive)
+- `_safe_alter()` ignore les erreurs si la colonne existe déjà (plus fiable que `_column_exists`)
+- Turso retourne parfois `last_insert_rowid()` au lieu de `cur.lastrowid` → `execute_last_id()` gère les deux
+- Les sessions expirent à 30 jours (`SESSION_DURATION_MS`)
+- Le mot de passe utilise PBKDF2-SHA256 avec 100000 itérations
+- Le token de session est `secrets.token_urlsafe(32)`
+
+**Pièges rencontrés :**
+- Turso ferme les connexions idle → TOUJOURS reconnecter par opération
+- `html/templates` ne doit PAS avoir de variables Jinja complexes
+- Le `try/catch` de handler.js doit gérer les erreurs `async` avec `.catch()`
+- Les uploads imgbb renvoient `data.url` (pas `data.display_url`)
+- Ne JAMAIS mettre OWNER_KEY ni TURSO_TOKEN dans le code (uniquement Render)
+
+**Ordre de priorité pour reprendre :**
+1. Corriger les images noires (avatar, cover, story)
+2. Blindage sécurité admin (limite tentatives + logs + expiration session)
+3. Récupération email (mot de passe oublié)
+4. Autres fonctionnalités
+
+**Ne pas oublier :**
+- L'utilisateur est au Mali (fuseau UTC+0)
+- Render plan gratuit = spin-down après 15 min (UptimeRobot recommandé)
+- Render Frankfurt = serveur le plus proche
+
+---
+
+**Fin de la note pour moi-même.**
