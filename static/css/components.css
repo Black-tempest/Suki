@@ -482,7 +482,7 @@
     margin-bottom: 16px;
 }
 
-/* ============ BADGE VÉRIFIÉ INLINE ============ */
+/* ============ BADGE VÉRIFIÉ INLINE (DORÉ) ============ */
 .suk-verified-inline {
     display: inline-flex;
     align-items: center;
@@ -490,26 +490,26 @@
     width: 15px;
     height: 15px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #7c5cff, #00d9ff);
-    box-shadow: 0 0 6px rgba(124, 92, 255, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
+    background: linear-gradient(135deg, #ffe066, #ffb700, #ff8800);
+    box-shadow: 0 0 8px rgba(255, 180, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.5);
     vertical-align: middle;
     margin-left: 5px;
     flex-shrink: 0;
     position: relative;
     top: -1px;
-    animation: verifiedGlowInline 3s ease-in-out infinite;
+    animation: verifiedGlowGold 3s ease-in-out infinite;
 }
 
 .suk-verified-inline svg {
     display: block;
     width: 9px;
     height: 9px;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+    filter: drop-shadow(0 1px 1px rgba(120, 60, 0, 0.5));
 }
 
-@keyframes verifiedGlowInline {
-    0%, 100% { box-shadow: 0 0 6px rgba(124, 92, 255, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4); }
-    50% { box-shadow: 0 0 10px rgba(0, 217, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.4); }
+@keyframes verifiedGlowGold {
+    0%, 100% { box-shadow: 0 0 8px rgba(255, 180, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.5); }
+    50% { box-shadow: 0 0 16px rgba(255, 215, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.5); }
 }
 
 .suk-verified-inline.lg {
@@ -569,4 +569,4 @@
 @keyframes slideIn {
     from { transform: translateX(120%); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
-    }
+}
