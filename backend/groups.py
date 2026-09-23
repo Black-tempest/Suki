@@ -13,7 +13,8 @@ def public_user(u):
         "id": u["id"],
         "username": u["username"],
         "display_name": u.get("display_name"),
-        "avatar": u.get("avatar")
+        "avatar": u.get("avatar"),
+        "verified": u.get("verified", 0)
     }
 
 
