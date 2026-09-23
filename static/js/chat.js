@@ -4,7 +4,16 @@ let currentChatType = 'private';
 let currentGroupId = null;
 let typingTimeout = null;
 
-function messageHtml(msg, isMe, type) {
+function verifiedBadgeHtml(verified, size) {
+    if (!verified) return '';
+    const cls = 'suk-verified-inline' + (size ? ' ' + size : '');
+    return '<span class="' + cls + '">' +
+        '<svg viewBox="0 0 24 24" fill="white">' +
+        '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>' +
+        '</svg></span>';
+}
+
+function messageHtml(msg, isMe) {
     const cls = isMe ? 'message me' : 'message';
     return `
         <div class="${cls}" data-msg-id="${msg.id}">
@@ -17,19 +26,30 @@ function messageHtml(msg, isMe, type) {
 function conversationHtml(conv) {
     const u = conv.user || {};
     const last = conv.last_message || {};
-    const unread = conv.unread > 0 ? '<span class="unread-dot"></span>' : '';
+    const unread = conv.unread || 0;
     const active = currentChatUser && currentChatUser.id === u.id ? 'active' : '';
+    const unreadClass = unread > 0 ? 'unread' : '';
+
+    const unreadBadge = unread > 0
+        ? '<span class="unread-badge">' + (unread > 99 ? '99+' : unread) + '</span>'
+        : '';
 
     return `
-        <div class="conversation ${active}" data-user-id="${u.id}">
-            <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
+        <div class="conversation ${active} ${unreadClass}" data-user-id="${u.id}">
+            <div class="conversation-avatar-wrap">
+                <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
+                <div class="conversation-online-dot"></div>
+            </div>
             <div class="conversation-info">
-                <div class="conversation-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                <div class="conversation-name">
+                    ${Sukima.escapeHtml(u.display_name || u.username)}
+                    ${verifiedBadgeHtml(u.verified, 'sm')}
+                </div>
                 <div class="conversation-last">${Sukima.escapeHtml(last.content || 'Nouvelle conversation')}</div>
             </div>
             <div class="conversation-meta">
                 <div class="conversation-time">${Sukima.timeAgo(last.created_at)}</div>
-                ${unread}
+                ${unreadBadge}
             </div>
         </div>
     `;
@@ -121,21 +141,19 @@ async function openPrivateChat(userId) {
         document.getElementById('chat-window').classList.remove('hidden');
 
         document.getElementById('chat-header-avatar').src = Sukima.avatarUrl(currentChatUser);
-        const nameLink = document.getElementById('chat-header-name');
-        nameLink.textContent = currentChatUser.display_name || currentChatUser.username;
-        nameLink.href = '/profile/' + currentChatUser.username;
-        document.getElementById('chat-header-status').textContent = 'Actif récemment';
 
-        if (socket) {
-            socket.emit('join_private', { with_user: userId });
-        }
+        const nameEl = document.getElementById('chat-header-name');
+        nameEl.innerHTML = Sukima.escapeHtml(currentChatUser.display_name || currentChatUser.username) +
+            verifiedBadgeHtml(currentChatUser.verified);
+
+        document.getElementById('chat-header-status').textContent = 'Actif récemment';
 
         const container = document.getElementById('messages-container');
         if (data.messages.length === 0) {
             container.innerHTML = '<div class="loader-small">Aucun message. Dis bonjour !</div>';
         } else {
             container.innerHTML = data.messages.map(function (m) {
-                return messageHtml(m, m.from_user === Sukima.user.id, 'private');
+                return messageHtml(m, m.from_user === Sukima.user.id);
             }).join('');
         }
 
@@ -147,6 +165,11 @@ async function openPrivateChat(userId) {
                 el.classList.add('active');
             }
         });
+
+        if (window.innerWidth <= 800) {
+            document.getElementById('chat-sidebar').classList.add('mobile-hidden');
+            document.getElementById('chat-main').classList.remove('mobile-hidden');
+        }
 
         Sukima.updateNavBadges();
     } catch (e) {
@@ -179,9 +202,9 @@ async function openGroupChat(groupId) {
             '</svg>'
         );
 
-        const nameLink = document.getElementById('chat-header-name');
-        nameLink.textContent = group.name;
-        nameLink.href = '/groups/' + groupId;
+        const nameEl = document.getElementById('chat-header-name');
+        nameEl.innerHTML = Sukima.escapeHtml(group.name);
+
         document.getElementById('chat-header-status').textContent = group.members_count + ' membres';
 
         if (socket) {
@@ -194,7 +217,7 @@ async function openGroupChat(groupId) {
             container.innerHTML = '<div class="loader-small">Aucun message. Sois le premier !</div>';
         } else if (data.ok) {
             container.innerHTML = data.messages.map(function (m) {
-                return messageHtml(m, m.user_id === Sukima.user.id, 'group');
+                return messageHtml(m, m.user_id === Sukima.user.id);
             }).join('');
         }
 
@@ -206,26 +229,31 @@ async function openGroupChat(groupId) {
                 el.classList.add('active');
             }
         });
+
+        if (window.innerWidth <= 800) {
+            document.getElementById('chat-sidebar').classList.add('mobile-hidden');
+            document.getElementById('chat-main').classList.remove('mobile-hidden');
+        }
     } catch (e) {
         showToast('Erreur réseau', 'error');
     }
 }
 
-function appendMessage(msg, type) {
+function appendMessage(msg) {
     const container = document.getElementById('messages-container');
     if (!container) return;
 
     let isMe, isCurrent;
 
-    if (type === 'private') {
+    if (currentChatType === 'private') {
         isMe = msg.from_user === Sukima.user.id;
-        isCurrent = currentChatUser && currentChatType === 'private' && (
+        isCurrent = currentChatUser && (
             (isMe && msg.to_user === currentChatUser.id) ||
             (!isMe && msg.from_user === currentChatUser.id)
         );
     } else {
         isMe = msg.user_id === Sukima.user.id;
-        isCurrent = currentChatType === 'group' && msg.group_id === currentGroupId;
+        isCurrent = currentGroupId && msg.group_id === currentGroupId;
     }
 
     if (!isCurrent) return;
@@ -234,7 +262,7 @@ function appendMessage(msg, type) {
     const emptyLoader = container.querySelector('.loader-small');
     if (emptyLoader) emptyLoader.remove();
 
-    container.insertAdjacentHTML('beforeend', messageHtml(msg, isMe, type));
+    container.insertAdjacentHTML('beforeend', messageHtml(msg, isMe));
     container.scrollTop = container.scrollHeight;
 }
 
@@ -253,18 +281,18 @@ function initSocket() {
     });
 
     socket.on('private_message', function (data) {
-        appendMessage(data.message, 'private');
+        appendMessage(data.message);
         loadConversations();
         Sukima.updateNavBadges();
     });
 
     socket.on('private_message_sent', function (data) {
-        appendMessage(data.message, 'private');
+        appendMessage(data.message);
         loadConversations();
     });
 
     socket.on('group_message', function (data) {
-        appendMessage(data.message, 'group');
+        appendMessage(data.message);
     });
 
     socket.on('typing', function (data) {
@@ -367,7 +395,10 @@ function initSearch() {
                         <div class="search-result" data-user-id="${u.id}">
                             <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
                             <div class="suggestion-info">
-                                <div class="suggestion-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                                <div class="suggestion-name">
+                                    ${Sukima.escapeHtml(u.display_name || u.username)}
+                                    ${verifiedBadgeHtml(u.verified, 'sm')}
+                                </div>
                                 <div class="suggestion-username">@${Sukima.escapeHtml(u.username)}</div>
                             </div>
                         </div>
@@ -426,6 +457,8 @@ function initBackButton() {
     btn.addEventListener('click', function () {
         document.getElementById('chat-window').classList.add('hidden');
         document.getElementById('chat-empty').classList.remove('hidden');
+        document.getElementById('chat-sidebar').classList.remove('mobile-hidden');
+        document.getElementById('chat-main').classList.add('mobile-hidden');
         currentChatUser = null;
         currentGroupId = null;
     });
@@ -443,6 +476,45 @@ function initViewProfile() {
     });
 }
 
+async function loadChatStories() {
+    const container = document.getElementById('chat-stories');
+    if (!container) return;
+
+    try {
+        const data = await Sukima.get('/api/stories');
+        if (!data.ok) return;
+
+        container.querySelectorAll('.chat-story-item:not(#chat-story-add)').forEach(function (el) {
+            el.remove();
+        });
+
+        const stories = (data.stories || []).slice(0, 15);
+
+        stories.forEach(function (group) {
+            const u = group.user || {};
+            const name = u.display_name || u.username;
+            const ringStyle = group.viewed ? 'style="background:var(--border-light)"' : '';
+
+            const div = document.createElement('div');
+            div.className = 'chat-story-item';
+            div.innerHTML = `
+                <div class="chat-story-ring" ${ringStyle}>
+                    <div class="chat-story-thumb">
+                        <img src="${Sukima.avatarUrl(u)}" alt="">
+                    </div>
+                </div>
+                <div class="chat-story-name">${Sukima.escapeHtml(name)}</div>
+            `;
+            container.appendChild(div);
+        });
+
+        const avatar = document.getElementById('chat-story-add-avatar');
+        if (avatar && Sukima.user) {
+            avatar.src = Sukima.avatarUrl(Sukima.user);
+        }
+    } catch (e) {}
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     if (!Sukima.isLoggedIn()) {
         window.location.href = '/login';
@@ -450,12 +522,17 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     loadConversations();
+    loadChatStories();
     initSocket();
     initMessageForm();
     initSearch();
     initTabs();
     initBackButton();
     initViewProfile();
+
+    if (window.innerWidth <= 800) {
+        document.getElementById('chat-main').classList.add('mobile-hidden');
+    }
 
     const params = new URLSearchParams(window.location.search);
     const userId = params.get('user');
