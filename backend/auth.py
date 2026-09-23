@@ -47,6 +47,7 @@ def public_user(user):
     u = dict(user)
     u.pop("password_hash", None)
     u.pop("email", None)
+    u["verified"] = u.get("verified", 0)
     return u
 
 
