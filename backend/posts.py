@@ -14,7 +14,8 @@ def public_user(u):
         "username": u["username"],
         "display_name": u.get("display_name"),
         "avatar": u.get("avatar"),
-        "cover": u.get("cover")
+        "cover": u.get("cover"),
+        "verified": u.get("verified", 0)
     }
 
 
@@ -62,20 +63,27 @@ def route_feed():
     params = []
 
     if author_id:
-        conditions.append("user_id = ?")
+        conditions.append("p.user_id = ?")
         params.append(int(author_id))
 
     if media_type:
-        conditions.append("media_type = ?")
+        conditions.append("p.media_type = ?")
         params.append(media_type)
 
     if before:
-        conditions.append("created_at < ?")
+        conditions.append("p.created_at < ?")
         params.append(int(before))
 
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
 
-    query = "SELECT * FROM posts" + where + " ORDER BY created_at DESC LIMIT ?"
+    query = """
+        SELECT p.*, u.verified AS author_verified
+        FROM posts p
+        INNER JOIN users u ON u.id = p.user_id
+    """ + where + """
+        ORDER BY u.verified DESC, p.created_at DESC
+        LIMIT ?
+    """
     params.append(limit)
 
     rows = fetch_all(query, tuple(params))
