@@ -32,14 +32,29 @@ def enrich_post(post, current_uid=None):
     comments = fetch_one("SELECT COUNT(*) AS c FROM post_comments WHERE post_id = ?", (p["id"],))
     p["comments_count"] = comments["c"] if comments else 0
 
+    p["reactions"] = {}
+    try:
+        rows = fetch_all("""
+            SELECT reaction, COUNT(*) AS c
+            FROM post_likes
+            WHERE post_id = ?
+            GROUP BY reaction
+        """, (p["id"],))
+        for r in rows:
+            p["reactions"][r["reaction"]] = r["c"]
+    except Exception:
+        pass
+
     if current_uid:
         liked = fetch_one(
-            "SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?",
+            "SELECT reaction FROM post_likes WHERE post_id = ? AND user_id = ?",
             (p["id"], current_uid)
         )
         p["liked"] = bool(liked)
+        p["my_reaction"] = liked["reaction"] if liked and liked.get("reaction") else None
     else:
         p["liked"] = False
+        p["my_reaction"] = None
 
     if p.get("media_url"):
         p["has_media"] = True
@@ -163,36 +178,68 @@ def route_like_post(post_id):
     if not post:
         return jsonify({"ok": False, "error": "Post not found"}), 404
 
+    data = request.get_json(silent=True) or {}
+    reaction = data.get("reaction", "❤️")
+
+    allowed_reactions = ["❤️", "😂", "😮", "😢", "😡", "👍"]
+    if reaction not in allowed_reactions:
+        reaction = "❤️"
+
     existing = fetch_one(
-        "SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?",
+        "SELECT reaction FROM post_likes WHERE post_id = ? AND user_id = ?",
         (post_id, user["id"])
     )
 
     if existing:
-        execute(
-            "DELETE FROM post_likes WHERE post_id = ? AND user_id = ?",
-            (post_id, user["id"])
-        )
-        liked = False
+        if existing.get("reaction") == reaction:
+            execute(
+                "DELETE FROM post_likes WHERE post_id = ? AND user_id = ?",
+                (post_id, user["id"])
+            )
+            liked = False
+            my_reaction = None
+        else:
+            execute(
+                "UPDATE post_likes SET reaction = ? WHERE post_id = ? AND user_id = ?",
+                (reaction, post_id, user["id"])
+            )
+            liked = True
+            my_reaction = reaction
     else:
         execute(
-            "INSERT INTO post_likes (post_id, user_id, created_at) VALUES (?, ?, ?)",
-            (post_id, user["id"], now_ms())
+            "INSERT INTO post_likes (post_id, user_id, reaction, created_at) VALUES (?, ?, ?, ?)",
+            (post_id, user["id"], reaction, now_ms())
         )
         liked = True
+        my_reaction = reaction
 
         if post["user_id"] != user["id"]:
             execute("""
                 INSERT INTO notifications (user_id, type, ref_id, text, is_read, created_at)
                 VALUES (?, 'like', ?, ?, 0, ?)
-            """, (post["user_id"], post_id, user["username"] + " liked your post", now_ms()))
+            """, (post["user_id"], post_id, user["username"] + " a réagi à ta publication", now_ms()))
 
     likes = fetch_one("SELECT COUNT(*) AS c FROM post_likes WHERE post_id = ?", (post_id,))
+
+    reactions = {}
+    try:
+        rows = fetch_all("""
+            SELECT reaction, COUNT(*) AS c
+            FROM post_likes
+            WHERE post_id = ?
+            GROUP BY reaction
+        """, (post_id,))
+        for r in rows:
+            reactions[r["reaction"]] = r["c"]
+    except Exception:
+        pass
 
     return jsonify({
         "ok": True,
         "liked": liked,
-        "count": likes["c"] if likes else 0
+        "count": likes["c"] if likes else 0,
+        "reactions": reactions,
+        "my_reaction": my_reaction
     })
 
 
@@ -244,7 +291,7 @@ def route_add_comment(post_id):
             execute("""
                 INSERT INTO notifications (user_id, type, ref_id, text, is_read, created_at)
                 VALUES (?, 'comment', ?, ?, 0, ?)
-            """, (post["user_id"], post_id, user["username"] + " commented on your post", now_ms()))
+            """, (post["user_id"], post_id, user["username"] + " a commenté ta publication", now_ms()))
 
         return jsonify({"ok": True, "comment": comment})
     except Exception as e:
