@@ -13,23 +13,9 @@ def public_user(u):
         "id": u["id"],
         "username": u["username"],
         "display_name": u.get("display_name"),
-        "avatar": u.get("avatar")
+        "avatar": u.get("avatar"),
+        "verified": u.get("verified", 0)
     }
-
-
-def enrich_message(msg):
-    if not msg:
-        return None
-    m = dict(msg)
-    sender = get_user_by_id(m["user_id"]) if "user_id" in m else get_user_by_id(m["from_user"])
-    if "from_user" in m:
-        sender = get_user_by_id(m["from_user"])
-    m["sender"] = public_user(sender)
-    return m
-
-
-def are_friends_or_self(uid1, uid2):
-    return uid1 == uid2
 
 
 @chat.route("/api/chat/conversations", methods=["GET"])
