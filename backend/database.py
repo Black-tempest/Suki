@@ -163,6 +163,7 @@ def init():
             CREATE TABLE IF NOT EXISTS post_likes (
                 post_id INTEGER NOT NULL,
                 user_id INTEGER NOT NULL,
+                reaction TEXT DEFAULT '❤️',
                 created_at INTEGER,
                 PRIMARY KEY (post_id, user_id),
                 FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
@@ -306,6 +307,7 @@ def init():
         _safe_alter(cur, "users", "verified", "INTEGER DEFAULT 0")
         _safe_alter(cur, "posts", "media_url", "TEXT")
         _safe_alter(cur, "posts", "media_type", "TEXT")
+        _safe_alter(cur, "post_likes", "reaction", "TEXT DEFAULT '❤️'")
         _safe_alter(cur, "sessions", "ip", "TEXT")
         _safe_alter(cur, "sessions", "user_agent", "TEXT")
         _safe_alter(cur, "sessions", "last_seen", "INTEGER")
