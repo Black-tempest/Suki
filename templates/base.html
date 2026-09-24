@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
 </head>
 <body>
     <div id="app">
@@ -31,7 +32,7 @@
             </div>
             <div class="topbar-right">
                 <a href="/admin" id="admin-nav-btn" class="nav-install-btn hidden" title="Panneau Admin">
-                    <span class="nav-install-icon">⚙️</span>
+                    <span class="nav-install-icon">🛡️</span>
                     <span>Admin</span>
                 </a>
                 <button id="nav-install-btn" class="nav-install-btn hidden" title="Installer Sukima">
@@ -43,6 +44,7 @@
                     🔔
                     <span id="notif-badge" class="badge hidden">0</span>
                 </button>
+                <a href="/settings" class="icon-btn" title="Paramètres" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">⚙️</a>
                 <a href="/profile" class="nav-avatar" id="nav-avatar-link" title="Mon profil">
                     <img id="nav-avatar" src="" alt="">
                 </a>
@@ -109,4 +111,4 @@
     <script src="{{ url_for('static', filename='js/permissions.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
-    </html>
+                    </html>
