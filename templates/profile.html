@@ -4,12 +4,7 @@
 
 {% block content %}
 <style>
-.suk-profile {
-    max-width: 100%;
-    margin: 0 auto;
-    padding-bottom: 80px;
-    background: var(--bg);
-}
+.suk-profile { max-width: 100%; margin: 0 auto; padding-bottom: 80px; background: var(--bg); }
 
 .suk-cover {
     position: relative;
@@ -46,12 +41,7 @@
     justify-content: center;
     border: 1px solid rgba(255, 255, 255, 0.25);
     cursor: pointer;
-    transition: all 0.2s;
     z-index: 3;
-}
-
-.suk-cover-cam:hover {
-    background: rgba(124, 92, 255, 0.9);
 }
 
 .suk-profile-header {
@@ -64,10 +54,7 @@
     z-index: 2;
 }
 
-.suk-avatar-wrap {
-    position: relative;
-    flex-shrink: 0;
-}
+.suk-avatar-wrap { position: relative; flex-shrink: 0; }
 
 .suk-avatar {
     width: 168px !important;
@@ -95,19 +82,10 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
     z-index: 3;
 }
 
-.suk-avatar-cam:hover {
-    background: var(--primary);
-}
-
-.suk-info {
-    flex: 1;
-    padding-top: 94px;
-    min-width: 0;
-}
+.suk-info { flex: 1; padding-top: 94px; min-width: 0; }
 
 .suk-name-row {
     display: flex;
@@ -123,32 +101,25 @@
     letter-spacing: -1px;
     color: var(--text);
     line-height: 1.1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .suk-verified {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #7c5cff, #00d9ff);
-    display: inline-flex;
+    background: linear-gradient(135deg, #ffe066 0%, #ffb700 50%, #ff8800 100%) !important;
+    display: inline-flex !important;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 0 12px rgba(124, 92, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
-    animation: verifiedGlow 3s ease-in-out infinite;
+    box-shadow: 0 0 14px rgba(255, 180, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.5) !important;
 }
 
 .suk-verified svg {
     display: block;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-}
-
-@keyframes verifiedGlow {
-    0%, 100% { box-shadow: 0 0 12px rgba(124, 92, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4); }
-    50% { box-shadow: 0 0 20px rgba(0, 217, 255, 0.85), 0 2px 6px rgba(0, 0, 0, 0.4); }
+    width: 14px;
+    height: 14px;
+    fill: #ffffff !important;
 }
 
 .suk-stats-line {
@@ -157,25 +128,11 @@
     font-weight: 500;
 }
 
-.suk-stats-line strong {
-    color: var(--text);
-    font-weight: 700;
-}
+.suk-stats-line strong { color: var(--text); font-weight: 700; }
 
-.suk-bio-section {
-    padding: 16px 24px 0;
-}
-
-.suk-bio {
-    font-size: 15px;
-    color: var(--text);
-    line-height: 1.5;
-    margin-bottom: 10px;
-}
-
-.suk-bio:empty {
-    display: none;
-}
+.suk-bio-section { padding: 16px 24px 0; }
+.suk-bio { font-size: 15px; color: var(--text); line-height: 1.5; margin-bottom: 10px; }
+.suk-bio:empty { display: none; }
 
 .suk-location {
     display: inline-flex;
@@ -204,14 +161,8 @@
     font-weight: 700;
     cursor: pointer;
     border: none;
-    transition: all 0.2s;
     flex: 1;
-    max-width: 100%;
     min-height: 44px;
-}
-
-.suk-btn-icon {
-    font-size: 16px;
 }
 
 .suk-btn-primary {
@@ -226,11 +177,7 @@
     border: 1px solid var(--border);
 }
 
-.suk-divider {
-    height: 1px;
-    background: var(--border);
-    margin: 0 24px;
-}
+.suk-divider { height: 1px; background: var(--border); margin: 0 24px; }
 
 .suk-tabs {
     display: flex;
@@ -241,9 +188,7 @@
     border-bottom: 1px solid var(--border);
 }
 
-.suk-tabs::-webkit-scrollbar {
-    display: none;
-}
+.suk-tabs::-webkit-scrollbar { display: none; }
 
 .suk-tab {
     padding: 14px 18px;
@@ -254,7 +199,6 @@
     border: none;
     border-bottom: 3px solid transparent;
     cursor: pointer;
-    transition: all 0.2s;
     white-space: nowrap;
 }
 
@@ -264,11 +208,7 @@
     font-weight: 700;
 }
 
-.suk-profile .profile-feed {
-    padding: 20px;
-    max-width: 720px;
-    margin: 0 auto;
-}
+.suk-profile .profile-feed { padding: 20px; max-width: 720px; margin: 0 auto; }
 
 .about-card {
     background: var(--bg-1);
@@ -279,11 +219,7 @@
     margin: 0 auto;
 }
 
-.about-card h3 {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 16px;
-}
+.about-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
 
 .about-row {
     display: flex;
@@ -294,22 +230,9 @@
     gap: 16px;
 }
 
-.about-row:last-child {
-    border-bottom: none;
-}
-
-.about-label {
-    font-size: 13.5px;
-    color: var(--text-3);
-    font-weight: 600;
-}
-
-.about-value {
-    font-size: 14px;
-    color: var(--text);
-    text-align: right;
-    word-break: break-word;
-}
+.about-row:last-child { border-bottom: none; }
+.about-label { font-size: 13.5px; color: var(--text-3); font-weight: 600; }
+.about-value { font-size: 14px; color: var(--text); text-align: right; word-break: break-word; }
 
 .profile-media-grid {
     display: grid;
@@ -317,21 +240,11 @@
     gap: 12px;
 }
 
-.profile-media-grid .post-card {
-    margin-bottom: 0;
-}
-
-.profile-media-grid .post-media {
-    aspect-ratio: 1;
-    object-fit: cover;
-}
+.profile-media-grid .post-card { margin-bottom: 0; }
+.profile-media-grid .post-media { aspect-ratio: 1; object-fit: cover; }
 
 @media (max-width: 700px) {
-    .suk-cover {
-        height: 160px !important;
-        max-height: 160px !important;
-    }
-
+    .suk-cover { height: 160px !important; max-height: 160px !important; }
     .suk-profile-header {
         flex-direction: column;
         align-items: center;
@@ -340,81 +253,21 @@
         margin-top: -60px;
         gap: 12px;
     }
-
-    .suk-avatar {
-        width: 120px !important;
-        height: 120px !important;
-        border-width: 4px !important;
-    }
-
-    .suk-avatar-cam {
-        width: 36px;
-        height: 36px;
-        bottom: 8px;
-        right: 8px;
-        font-size: 14px;
-    }
-
-    .suk-info {
-        padding-top: 8px;
-        width: 100%;
-        text-align: center;
-    }
-
-    .suk-name-row {
-        justify-content: center;
-    }
-
-    .suk-name {
-        font-size: 24px;
-    }
-
-    .suk-verified {
-        width: 20px;
-        height: 20px;
-    }
-
-    .suk-verified svg {
-        width: 12px;
-        height: 12px;
-    }
-
-    .suk-stats-line {
-        text-align: center;
-    }
-
-    .suk-bio-section {
-        padding: 14px 16px 0;
-        text-align: center;
-    }
-
-    .suk-location {
-        justify-content: center;
-    }
-
-    .suk-actions {
-        padding: 14px 16px;
-        gap: 8px;
-    }
-
-    .suk-btn {
-        padding: 10px 14px;
-        font-size: 13.5px;
-        flex: 1 1 45%;
-    }
-
-    .suk-tabs {
-        padding: 6px 12px 0;
-    }
-
-    .suk-tab {
-        padding: 12px 14px;
-        font-size: 13.5px;
-    }
-
-    .suk-profile .profile-feed {
-        padding: 14px 12px;
-    }
+    .suk-avatar { width: 120px !important; height: 120px !important; border-width: 4px !important; }
+    .suk-avatar-cam { width: 36px; height: 36px; bottom: 8px; right: 8px; font-size: 14px; }
+    .suk-info { padding-top: 8px; width: 100%; text-align: center; }
+    .suk-name-row { justify-content: center; }
+    .suk-name { font-size: 24px; }
+    .suk-verified { width: 22px; height: 22px; }
+    .suk-verified svg { width: 12px; height: 12px; }
+    .suk-stats-line { text-align: center; }
+    .suk-bio-section { padding: 14px 16px 0; text-align: center; }
+    .suk-location { justify-content: center; }
+    .suk-actions { padding: 14px 16px; gap: 8px; }
+    .suk-btn { padding: 10px 14px; font-size: 13.5px; flex: 1 1 45%; }
+    .suk-tabs { padding: 6px 12px 0; }
+    .suk-tab { padding: 12px 14px; font-size: 13.5px; }
+    .suk-profile .profile-feed { padding: 14px 12px; }
 }
 </style>
 
@@ -440,7 +293,7 @@
             <div class="suk-name-row">
                 <h1 id="profile-display-name" class="suk-name">...</h1>
                 <span class="suk-verified hidden" id="profile-verified" title="Compte vérifié">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="white">
+                    <svg viewBox="0 0 24 24">
                         <path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>
                     </svg>
                 </span>
@@ -459,19 +312,19 @@
 
     <div class="suk-actions">
         <button id="story-add-profile-btn" class="suk-btn suk-btn-primary hidden">
-            <span class="suk-btn-icon">⊕</span>
+            <span>⊕</span>
             <span>Ajouter à la story</span>
         </button>
         <button id="edit-profile-btn" class="suk-btn suk-btn-ghost hidden">
-            <span class="suk-btn-icon">✏️</span>
+            <span>✏️</span>
             <span>Modifier le profil</span>
         </button>
         <button id="follow-btn" class="suk-btn suk-btn-primary hidden">
-            <span class="suk-btn-icon">➕</span>
+            <span>➕</span>
             <span>Suivre</span>
         </button>
         <button id="message-btn" class="suk-btn suk-btn-ghost hidden">
-            <span class="suk-btn-icon">💬</span>
+            <span>💬</span>
             <span>Message</span>
         </button>
     </div>
@@ -503,15 +356,15 @@
             </div>
             <div class="form-group">
                 <label for="edit-bio">Bio</label>
-                <textarea id="edit-bio" maxlength="300" rows="3" placeholder="Parle un peu de toi..."></textarea>
+                <textarea id="edit-bio" maxlength="300" rows="3"></textarea>
             </div>
             <div class="form-group">
                 <label for="edit-location">Localisation</label>
-                <input type="text" id="edit-location" maxlength="60" placeholder="Mali">
+                <input type="text" id="edit-location" maxlength="60">
             </div>
             <div class="form-group">
                 <label for="edit-password">Nouveau mot de passe</label>
-                <input type="password" id="edit-password" minlength="6" placeholder="Laisser vide pour ne pas changer">
+                <input type="password" id="edit-password" minlength="6">
             </div>
             <div id="edit-profile-error" class="form-error hidden"></div>
             <div class="modal-footer">
@@ -527,7 +380,7 @@
 <div id="followers-modal" class="modal-overlay hidden">
     <div class="modal">
         <div class="modal-header">
-            <h2 id="followers-modal-title KO">Abonnés</h2>
+            <h2 id="followers-modal-title">Abonnés</h2>
             <button class="modal-close" id="close-followers-modal">✕</button>
         </div>
         <div class="modal-body" id="followers-list">
