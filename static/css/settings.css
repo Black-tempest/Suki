@@ -1,0 +1,315 @@
+.settings-page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 12px 80px;
+}
+
+.settings-header {
+    padding: 12px 8px 20px;
+}
+
+.settings-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--suk-text, #fff);
+    margin: 0;
+}
+
+.settings-section {
+    background: var(--suk-card, #12121c);
+    border-radius: 14px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid var(--suk-border, rgba(255, 255, 255, 0.05));
+}
+
+.settings-section-title {
+    padding: 14px 16px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #7c5cff;
+}
+
+.settings-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 14px;
+    border-top: 1px solid var(--suk-border, rgba(255, 255, 255, 0.05));
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+    background: transparent;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.settings-item:hover,
+.settings-item:active {
+    background: rgba(124, 92, 255, 0.06);
+}
+
+.settings-item-static {
+    cursor: default;
+}
+
+.settings-icon {
+    font-size: 20px;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.settings-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.settings-item-label {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--suk-text, #eaeaf2);
+    line-height: 1.3;
+}
+
+.settings-item-sub {
+    font-size: 12.5px;
+    color: var(--suk-muted, #888);
+    margin-top: 2px;
+    line-height: 1.3;
+}
+
+.settings-item-value {
+    font-size: 14px;
+    color: var(--suk-muted, #888);
+    flex-shrink: 0;
+}
+
+.settings-arrow {
+    font-size: 22px;
+    color: var(--suk-muted, #555);
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.settings-switch {
+    width: 46px;
+    height: 26px;
+    background: var(--suk-switch-bg, #2a2a38);
+    border-radius: 13px;
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.2s;
+    cursor: pointer;
+}
+
+.settings-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.settings-switch.on {
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+}
+
+.settings-switch.on::after {
+    transform: translateX(20px);
+}
+
+.settings-btn-danger {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--suk-border, rgba(255, 255, 255, 0.05));
+    color: var(--suk-text, #eaeaf2);
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.settings-btn-danger:hover,
+.settings-btn-danger:active {
+    background: rgba(124, 92, 255, 0.08);
+}
+
+.settings-btn-danger-red {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--suk-border, rgba(255, 255, 255, 0.05));
+    color: #ff5555;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.settings-btn-danger-red:hover,
+.settings-btn-danger-red:active {
+    background: rgba(255, 85, 85, 0.08);
+}
+
+.settings-footer {
+    text-align: center;
+    padding: 30px 0 20px;
+    font-size: 12px;
+    color: var(--suk-muted, #555);
+    line-height: 1.6;
+}
+
+/* ======================== */
+/* Règles + Confidentialité */
+/* ======================== */
+
+.rules-block {
+    padding: 4px 16px 18px;
+}
+
+.rules-intro {
+    font-size: 13px;
+    color: var(--suk-muted, #999);
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.rules-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--suk-border, rgba(255, 255, 255, 0.05));
+}
+
+.rules-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+    width: 26px;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.rules-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--suk-text, #eaeaf2);
+    margin-bottom: 3px;
+}
+
+.rules-text {
+    font-size: 12.5px;
+    color: var(--suk-muted, #999);
+    line-height: 1.5;
+}
+
+.rules-note {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(255, 85, 85, 0.08);
+    border-left: 3px solid #ff5555;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--suk-text, #eaeaf2);
+    line-height: 1.5;
+}
+
+/* ==================== */
+/* THÈME CLAIR          */
+/* ==================== */
+
+:root {
+    --suk-text: #eaeaf2;
+    --suk-muted: #888;
+    --suk-card: #12121c;
+    --suk-border: rgba(255, 255, 255, 0.05);
+    --suk-switch-bg: #2a2a38;
+    --suk-bg: #08080f;
+}
+
+html.light-mode {
+    --suk-text: #1a1a24;
+    --suk-muted: #666;
+    --suk-card: #ffffff;
+    --suk-border: rgba(0, 0, 0, 0.08);
+    --suk-switch-bg: #d0d0d8;
+    --suk-bg: #f4f4f8;
+}
+
+html.light-mode body {
+    background: #f4f4f8 !important;
+    color: #1a1a24 !important;
+}
+
+html.light-mode .topbar,
+html.light-mode .bottomnav {
+    background: #ffffff !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+html.light-mode .topbar *,
+html.light-mode .bottomnav * {
+    color: #1a1a24 !important;
+}
+
+html.light-mode .bottomnav-link.active {
+    color: #7c5cff !important;
+}
+
+html.light-mode .content,
+html.light-mode main {
+    background: #f4f4f8 !important;
+    color: #1a1a24 !important;
+}
+
+html.light-mode .settings-section {
+    background: #ffffff !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+html.light-mode .settings-header h1 {
+    color: #1a1a24 !important;
+}
+
+html.light-mode .settings-item-label,
+html.light-mode .rules-title {
+    color: #1a1a24 !important;
+}
+
+html.light-mode .settings-item-sub,
+html.light-mode .rules-text,
+html.light-mode .rules-intro {
+    color: #666 !important;
+}
+
+html.light-mode .settings-btn-danger {
+    color: #1a1a24 !important;
+}
+
+html.light-mode .card,
+html.light-mode .post-card {
+    background: #ffffff !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+    color: #1a1a24 !important;
+}
