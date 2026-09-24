@@ -116,6 +116,11 @@ def page_profile_user(username):
     return render_template("profile.html")
 
 
+@app.route("/settings", methods=["GET"])
+def page_settings():
+    return render_template("settings.html")
+
+
 @app.route("/api/health", methods=["GET"])
 def route_health():
     return jsonify({"ok": True, "status": "alive", "app": "Sukima"})
