@@ -141,6 +141,16 @@ Sukima.formatBytes = function (bytes) {
     return (bytes / 1024 / 1024).toFixed(1) + ' MB';
 };
 
+Sukima.notifIcon = function (type) {
+    if (type === 'like') return '❤️';
+    if (type === 'comment') return '💬';
+    if (type === 'follow') return '👤';
+    if (type === 'message') return '✉️';
+    if (type === 'group') return '👥';
+    if (type === 'mention') return '📣';
+    return '🔔';
+};
+
 window.showToast = function (message, type) {
     type = type || 'info';
     const container = document.getElementById('toast-container');
@@ -343,11 +353,99 @@ Sukima.initSearch = function () {
     });
 };
 
+Sukima.initNotifications = function () {
+    const btn = document.getElementById('notif-btn');
+    const overlay = document.getElementById('notif-overlay');
+    const closeBtn = document.getElementById('notif-close');
+    const listEl = document.getElementById('notif-list');
+    const markAllBtn = document.getElementById('notif-mark-all');
+
+    if (!btn || !overlay || !listEl) return;
+
+    async function loadNotifications() {
+        listEl.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#888;">Chargement...</div>';
+        try {
+            const data = await Sukima.get('/api/notifications');
+            const list = (data && data.notifications) ? data.notifications : [];
+
+            if (!list.length) {
+                listEl.innerHTML = '<div style="padding:60px 20px;text-align:center;color:#888;">🔔<br><br>Aucune notification</div>';
+                return;
+            }
+
+            listEl.innerHTML = list.map(function (n) {
+                const unread = !n.is_read ? 'background:rgba(124,92,255,0.10);' : '';
+                const icon = Sukima.notifIcon(n.type);
+                const text = Sukima.escapeHtml(n.text || 'Nouvelle notification');
+                const when = Sukima.timeAgo(n.created_at);
+                return '' +
+                    '<div class="notif-item" data-id="' + n.id + '" data-type="' + (n.type || '') + '" data-ref="' + (n.ref_id || '') + '" ' +
+                    'style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;gap:12px;align-items:flex-start;' + unread + 'cursor:pointer;">' +
+                        '<div style="font-size:22px;line-height:1;flex-shrink:0;">' + icon + '</div>' +
+                        '<div style="flex:1;min-width:0;">' +
+                            '<div style="font-size:14px;line-height:1.4;color:#eaeaf2;">' + text + '</div>' +
+                            '<div style="font-size:12px;color:#888;margin-top:4px;">' + when + '</div>' +
+                        '</div>' +
+                    '</div>';
+            }).join('');
+
+            listEl.querySelectorAll('.notif-item').forEach(function (item) {
+                item.addEventListener('click', function () {
+                    const type = item.getAttribute('data-type');
+                    const ref = item.getAttribute('data-ref');
+                    if (type === 'follow' && ref) {
+                        window.location.href = '/profile/' + ref;
+                    } else if ((type === 'like' || type === 'comment' || type === 'mention') && ref) {
+                        window.location.href = '/posts#' + ref;
+                    } else if (type === 'message') {
+                        window.location.href = '/chat';
+                    } else if (type === 'group' && ref) {
+                        window.location.href = '/groups/' + ref;
+                    }
+                });
+            });
+        } catch (e) {
+            listEl.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#f66;">Erreur de chargement</div>';
+        }
+    }
+
+    function open() {
+        overlay.style.display = 'flex';
+        loadNotifications();
+    }
+
+    function close() {
+        overlay.style.display = 'none';
+    }
+
+    btn.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && overlay.style.display === 'flex') close();
+    });
+
+    if (markAllBtn) {
+        markAllBtn.addEventListener('click', async function () {
+            try {
+                await Sukima.post('/api/notifications/read', {});
+                Sukima.updateNavBadges();
+                loadNotifications();
+            } catch (e) {}
+        });
+    }
+};
+
 Sukima.init = function () {
     this.loadAuth();
     this.setActiveNav();
     this.initLogout();
     this.initSearch();
+    this.initNotifications();
 
     const topbar = document.getElementById('main-navbar');
     const bottomnav = document.getElementById('bottom-nav');
