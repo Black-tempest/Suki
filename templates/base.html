@@ -86,6 +86,17 @@
             <div id="nav-search-results" class="nav-search-results"></div>
         </div>
 
+        <div id="notif-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9998;justify-content:flex-end;">
+            <div style="width:100%;max-width:420px;height:100%;background:#0f0f18;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.5);">
+                <div style="padding:16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:12px;">
+                    <h3 style="margin:0;font-size:17px;flex:1;color:#fff;">🔔 Notifications</h3>
+                    <button id="notif-mark-all" style="background:transparent;border:none;color:#7c5cff;font-size:13px;cursor:pointer;font-weight:600;">Tout lire</button>
+                    <button id="notif-close" class="icon-btn" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+                </div>
+                <div id="notif-list" style="flex:1;overflow-y:auto;color:#eaeaf2;"></div>
+            </div>
+        </div>
+
         <main class="content" id="main-content">
             {% block content %}{% endblock %}
         </main>
