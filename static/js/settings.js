@@ -137,6 +137,31 @@
     });
   }
 
+  async function checkAdminSection() {
+    const section = document.getElementById('admin-section');
+    if (!section) return;
+
+    if (!Sukima.token) {
+      section.classList.add('hidden');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/admin/whoami', {
+        headers: { 'Authorization': 'Bearer ' + Sukima.token }
+      });
+      const data = await res.json();
+
+      if (data.ok && data.is_owner_account) {
+        section.classList.remove('hidden');
+      } else {
+        section.classList.add('hidden');
+      }
+    } catch (e) {
+      section.classList.add('hidden');
+    }
+  }
+
   function init() {
     const settings = loadSettings();
     applyTheme(settings);
@@ -153,6 +178,7 @@
     bindClearCache(settings);
     bindLogout();
     bindDelete();
+    checkAdminSection();
   }
 
   document.addEventListener('DOMContentLoaded', init);
