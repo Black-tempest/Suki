@@ -2,21 +2,38 @@ import os
 from flask import Blueprint, request, jsonify, render_template
 from database import (
     update_user, get_user_by_id, fetch_all, fetch_one,
-    delete_user_sessions, get_user_sessions, get_connection_history
+    delete_user_sessions, get_user_sessions, get_connection_history,
+    add_login_attempt, reset_login_attempts, lock_user, get_login_attempts
 )
 from auth import get_current_user
-from utils import log
+from utils import log, now_ms
 
 admin = Blueprint("admin", __name__)
 
 OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "").strip()
 OWNER_KEY = os.environ.get("OWNER_KEY", "").strip()
 
+_owner_uid_raw = os.environ.get("OWNER_UID", "").strip()
+try:
+    OWNER_UID = int(_owner_uid_raw) if _owner_uid_raw else None
+except Exception:
+    OWNER_UID = None
+
+ADMIN_MAX_ATTEMPTS = 5
+ADMIN_LOCK_MS = 15 * 60 * 1000
+
 
 def is_owner_account(user):
-    if not user or not OWNER_USERNAME:
+    if not user:
         return False
-    return user["username"] == OWNER_USERNAME
+    if OWNER_UID is not None:
+        try:
+            return int(user["id"]) == int(OWNER_UID)
+        except Exception:
+            return False
+    if OWNER_USERNAME:
+        return user["username"] == OWNER_USERNAME
+    return False
 
 
 def check_owner_key(key):
@@ -41,13 +58,41 @@ def get_key_from_request():
     return str(data.get("owner_key", "")).strip()
 
 
+def admin_lock_key(user):
+    return "admin__" + str(user["id"])
+
+
+def is_admin_locked(user):
+    row = get_login_attempts(admin_lock_key(user))
+    if not row:
+        return False, 0
+    locked_until = row.get("locked_until") or 0
+    if locked_until > now_ms():
+        seconds = int((locked_until - now_ms()) / 1000)
+        return True, seconds
+    return False, 0
+
+
+def register_admin_failure(user):
+    key = admin_lock_key(user)
+    attempts = add_login_attempt(key)
+    if attempts >= ADMIN_MAX_ATTEMPTS:
+        lock_user(key, ADMIN_LOCK_MS)
+        log("ADMIN LOCKED: user " + user["username"] + " after " + str(attempts) + " failed attempts")
+    return attempts
+
+
+def clear_admin_failures(user):
+    reset_login_attempts(admin_lock_key(user))
+
+
 @admin.route("/api/admin/whoami", methods=["GET"])
 def route_whoami():
     user = get_current_user()
     return jsonify({
         "ok": True,
         "is_owner_account": is_owner_account(user),
-        "owner_configured": bool(OWNER_USERNAME and OWNER_KEY),
+        "owner_configured": bool((OWNER_UID is not None) or (OWNER_USERNAME and OWNER_KEY)),
         "username": user["username"] if user else None
     })
 
@@ -58,17 +103,39 @@ def route_admin_auth():
     if not user:
         return jsonify({"ok": False, "error": "Not authenticated"}), 401
 
-    data = request.get_json(force=True) or {}
-    key = str(data.get("key", "")).strip()
-
     if not is_owner_account(user):
         log("Admin auth failed: not owner account (" + user["username"] + ")")
         return jsonify({"ok": False, "error": "Accès refusé"}), 403
 
-    if not check_owner_key(key):
-        log("Admin auth failed: bad key from " + user["username"])
-        return jsonify({"ok": False, "error": "Clé incorrecte"}), 403
+    locked, seconds = is_admin_locked(user)
+    if locked:
+        log("Admin auth refused: locked (" + str(seconds) + "s left)")
+        return jsonify({
+            "ok": False,
+            "error": "Trop de tentatives. Réessaie dans " + str(int(seconds / 60) + 1) + " min.",
+            "locked_seconds": seconds
+        }), 429
 
+    data = request.get_json(force=True) or {}
+    key = str(data.get("key", "")).strip()
+
+    if not check_owner_key(key):
+        attempts = register_admin_failure(user)
+        remaining = max(0, ADMIN_MAX_ATTEMPTS - attempts)
+        log("Admin auth failed: bad key from " + user["username"] + " (" + str(attempts) + "/" + str(ADMIN_MAX_ATTEMPTS) + ")")
+        if remaining <= 0:
+            return jsonify({
+                "ok": False,
+                "error": "Compte bloqué pendant 15 minutes.",
+                "locked_seconds": 900
+            }), 429
+        return jsonify({
+            "ok": False,
+            "error": "Clé incorrecte. " + str(remaining) + " essai(s) restant(s).",
+            "remaining": remaining
+        }), 403
+
+    clear_admin_failures(user)
     log("Admin auth success: " + user["username"])
     return jsonify({"ok": True, "message": "Accès autorisé"})
 
