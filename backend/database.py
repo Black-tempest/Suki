@@ -131,6 +131,7 @@ def init():
                 ip TEXT,
                 user_agent TEXT,
                 last_seen INTEGER,
+                fingerprint TEXT,
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             )
         """)
@@ -311,6 +312,7 @@ def init():
         _safe_alter(cur, "sessions", "ip", "TEXT")
         _safe_alter(cur, "sessions", "user_agent", "TEXT")
         _safe_alter(cur, "sessions", "last_seen", "INTEGER")
+        _safe_alter(cur, "sessions", "fingerprint", "TEXT")
 
         conn.commit()
 
@@ -406,15 +408,19 @@ def update_user(uid, fields):
     return True
 
 
-def create_session(token, user_id, expires_at, ip=None, user_agent=None):
+def create_session(token, user_id, expires_at, ip=None, user_agent=None, fingerprint=None):
     execute(
-        "INSERT INTO sessions (token, user_id, created_at, expires_at, ip, user_agent, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (token, user_id, now_ms(), expires_at, ip, user_agent, now_ms())
+        "INSERT INTO sessions (token, user_id, created_at, expires_at, ip, user_agent, last_seen, fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (token, user_id, now_ms(), expires_at, ip, user_agent, now_ms(), fingerprint)
     )
 
 
 def get_session(token):
     return fetch_one("SELECT * FROM sessions WHERE token = ?", (token,))
+
+
+def update_session_last_seen(token):
+    execute("UPDATE sessions SET last_seen = ? WHERE token = ?", (now_ms(), token))
 
 
 def delete_session(token):
@@ -460,10 +466,17 @@ def reset_login_attempts(username):
 
 
 def lock_user(username, duration_ms):
-    execute(
-        "UPDATE login_attempts SET locked_until = ? WHERE username = ?",
-        (now_ms() + duration_ms, username)
-    )
+    row = fetch_one("SELECT * FROM login_attempts WHERE username = ?", (username,))
+    if row:
+        execute(
+            "UPDATE login_attempts SET locked_until = ? WHERE username = ?",
+            (now_ms() + duration_ms, username)
+        )
+    else:
+        execute(
+            "INSERT INTO login_attempts (username, attempts, locked_until, last_attempt) VALUES (?, 0, ?, ?)",
+            (username, now_ms() + duration_ms, now_ms())
+        )
 
 
 def get_login_attempts(username):
@@ -475,6 +488,16 @@ def add_connection_history(user_id, ip, user_agent, device):
         "INSERT INTO connection_history (user_id, ip, user_agent, device, created_at) VALUES (?, ?, ?, ?, ?)",
         (user_id, ip, user_agent, device, now_ms())
     )
+
+
+def has_connection_from(user_id, device):
+    if not device:
+        return True
+    row = fetch_one(
+        "SELECT 1 FROM connection_history WHERE user_id = ? AND device = ? LIMIT 1",
+        (user_id, device)
+    )
+    return bool(row)
 
 
 def get_connection_history(user_id):
