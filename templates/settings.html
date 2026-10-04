@@ -45,32 +45,32 @@
             <span class="settings-arrow">›</span>
         </a>
 
-        <a href="/settings/account" class="settings-item">
+        <div class="settings-item" data-panel="account">
             <span class="settings-icon">📧</span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Compte et email</div>
                 <div class="settings-item-sub">Email, nom d'utilisateur</div>
             </div>
             <span class="settings-arrow">›</span>
-        </a>
+        </div>
 
-        <a href="/settings/password" class="settings-item">
+        <div class="settings-item" data-panel="password">
             <span class="settings-icon">🔑</span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Mot de passe</div>
                 <div class="settings-item-sub">Changer mon mot de passe</div>
             </div>
             <span class="settings-arrow">›</span>
-        </a>
+        </div>
 
-        <a href="/settings/sessions" class="settings-item">
+        <div class="settings-item" data-panel="sessions">
             <span class="settings-icon">🔒</span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Sécurité</div>
                 <div class="settings-item-sub">Sessions actives, connexions</div>
             </div>
             <span class="settings-arrow">›</span>
-        </a>
+        </div>
     </div>
 
     <div class="settings-section">
@@ -270,15 +270,6 @@
             </div>
             <div class="settings-item-value">1.0.0</div>
         </div>
-
-        <a href="https://github.com/Black-tempest/Sukima" target="_blank" rel="noopener" class="settings-item">
-            <span class="settings-icon">💻</span>
-            <div class="settings-item-content">
-                <div class="settings-item-label">Code source</div>
-                <div class="settings-item-sub">GitHub</div>
-            </div>
-            <span class="settings-arrow">›</span>
-        </a>
     </div>
 
     <div class="settings-section">
@@ -293,6 +284,57 @@
     <div class="settings-footer">
         Fait avec ❤️ par Raijin Kaminari<br>
         <span style="font-size:11px;opacity:0.6;">Sukima © 2026 — Tous droits réservés</span>
+    </div>
+</div>
+
+<!-- PANNEAU COMPTE -->
+<div id="panel-account" class="settings-panel hidden">
+    <div class="settings-panel-header">
+        <button class="settings-panel-back" data-close-panel>‹</button>
+        <h2>Compte et email</h2>
+    </div>
+    <div class="settings-panel-body">
+        <label class="settings-label">Nom d'utilisateur</label>
+        <input type="text" id="acc-username" class="settings-input" readonly>
+
+        <label class="settings-label">Nom affiché</label>
+        <input type="text" id="acc-display" class="settings-input">
+
+        <label class="settings-label">Email</label>
+        <input type="email" id="acc-email" class="settings-input">
+
+        <button class="settings-save-btn" id="acc-save">Enregistrer</button>
+    </div>
+</div>
+
+<!-- PANNEAU MOT DE PASSE -->
+<div id="panel-password" class="settings-panel hidden">
+    <div class="settings-panel-header">
+        <button class="settings-panel-back" data-close-panel>‹</button>
+        <h2>Mot de passe</h2>
+    </div>
+    <div class="settings-panel-body">
+        <label class="settings-label">Mot de passe actuel</label>
+        <input type="password" id="pwd-current" class="settings-input">
+
+        <label class="settings-label">Nouveau mot de passe</label>
+        <input type="password" id="pwd-new" class="settings-input">
+
+        <label class="settings-label">Confirmer</label>
+        <input type="password" id="pwd-confirm" class="settings-input">
+
+        <button class="settings-save-btn" id="pwd-save">Changer le mot de passe</button>
+    </div>
+</div>
+
+<!-- PANNEAU SESSIONS -->
+<div id="panel-sessions" class="settings-panel hidden">
+    <div class="settings-panel-header">
+        <button class="settings-panel-back" data-close-panel>‹</button>
+        <h2>Sessions actives</h2>
+    </div>
+    <div class="settings-panel-body">
+        <div id="sessions-list">Chargement…</div>
     </div>
 </div>
 {% endblock %}
