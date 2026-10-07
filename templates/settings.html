@@ -340,17 +340,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  window.addEventListener('load', function() {
-    setTimeout(function() {
-      try {
-        var u = JSON.parse(localStorage.getItem('sukima_user') || '{}');
-        alert('Ton UID = ' + (u.id || 'inconnu') + ' | Pseudo = ' + (u.username || 'inconnu'));
-      } catch (e) {
-        alert('Erreur: ' + e.message);
-      }
-    }, 1500);
-  });
-</script>
 <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
 {% endblock %}
