@@ -24,13 +24,12 @@ function formatStatsLine(profile) {
 
     return line;
 }
-
 function verifiedBadgeHtml(verified, size) {
     if (!verified) return '';
     const cls = 'suk-verified-inline' + (size ? ' ' + size : '');
     return '<span class="' + cls + '">' +
         '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
-        '<path fill="#ffb700" d="M12 1C12.6 6.8 17.2 11.4 23 12C17.2 12.6 12.6 17.2 12 23C11.4 17.2 6.8 12.6 1 12C6.8 11.4 11.4 6.8 12 1Z"/>' +
+        '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/>' +
         '</svg></span>';
 }
 
