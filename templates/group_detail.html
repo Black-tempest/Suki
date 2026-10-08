@@ -101,16 +101,43 @@
     top: 68px;
     right: 16px;
     background: var(--bg-2);
+/* ===== MENU DROPDOWN ===== */
+.gd-menu-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.gd-menu-wrapper summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.gd-menu-wrapper summary::-webkit-details-marker {
+    display: none;
+}
+
+.gd-menu-wrapper summary::marker {
+    content: '';
+}
+
+.gd-menu-wrapper[open] .gd-menu-btn {
+    background: var(--primary);
+    color: #fff;
+}
+
+.gd-dropdown {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: 12px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
     padding: 6px;
-    min-width: 200px;
+    min-width: 220px;
     z-index: 100;
     animation: dropdownIn 0.15s ease;
 }
-
-.gd-dropdown.hidden { display: none; }
 
 @keyframes dropdownIn {
     from { opacity: 0; transform: translateY(-6px); }
