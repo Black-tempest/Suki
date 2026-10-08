@@ -474,6 +474,29 @@ document.addEventListener('DOMContentLoaded', function () {
     initBackButton();
     initViewProfile();
 
+    const newChatBtn = document.getElementById('new-chat-btn');
+    if (newChatBtn) {
+        newChatBtn.addEventListener('click', function () {
+            document.querySelectorAll('.chat-tab').forEach(function (b) {
+                b.classList.remove('active');
+                if (b.getAttribute('data-tab') === 'conversations') b.classList.add('active');
+            });
+            const convList = document.getElementById('conversations-list');
+            const groupList = document.getElementById('groups-chat-list');
+            if (convList) convList.classList.remove('hidden');
+            if (groupList) groupList.classList.add('hidden');
+
+            const input = document.getElementById('chat-search-input');
+            if (input) {
+                input.value = '';
+                input.focus();
+                setTimeout(function () {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            }
+        });
+    }
+
     if (window.innerWidth <= 800) {
         document.getElementById('chat-main').classList.add('mobile-hidden');
     }
