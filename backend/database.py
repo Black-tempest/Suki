@@ -192,6 +192,9 @@ def init():
                 owner_id INTEGER NOT NULL,
                 is_private INTEGER DEFAULT 0,
                 avatar TEXT,
+                theme TEXT DEFAULT 'default',
+                join_mode TEXT DEFAULT 'open',
+                invite_code TEXT,
                 created_at INTEGER,
                 FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
             )
@@ -215,6 +218,19 @@ def init():
                 group_id INTEGER NOT NULL,
                 user_id INTEGER NOT NULL,
                 content TEXT NOT NULL,
+                created_at INTEGER,
+                FOREIGN KEY (group_id) REFERENCES groups_table(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS group_join_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                group_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                invited_by INTEGER,
+                status TEXT DEFAULT 'pending',
                 created_at INTEGER,
                 FOREIGN KEY (group_id) REFERENCES groups_table(id) ON DELETE CASCADE,
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -313,6 +329,10 @@ def init():
         _safe_alter(cur, "sessions", "user_agent", "TEXT")
         _safe_alter(cur, "sessions", "last_seen", "INTEGER")
         _safe_alter(cur, "sessions", "fingerprint", "TEXT")
+        _safe_alter(cur, "groups_table", "avatar", "TEXT")
+        _safe_alter(cur, "groups_table", "theme", "TEXT DEFAULT 'default'")
+        _safe_alter(cur, "groups_table", "join_mode", "TEXT DEFAULT 'open'")
+        _safe_alter(cur, "groups_table", "invite_code", "TEXT")
 
         conn.commit()
 
@@ -524,3 +544,96 @@ def mark_password_reset_used(token):
 
 def delete_expired_password_resets():
     execute("DELETE FROM password_resets WHERE expires_at < ? OR used = 1", (now_ms(),))
+
+
+# ============================================================
+# GROUPES — helpers
+# ============================================================
+
+def get_group_by_id(group_id):
+    return fetch_one("SELECT * FROM groups_table WHERE id = ?", (group_id,))
+
+
+def get_group_by_invite_code(code):
+    if not code:
+        return None
+    return fetch_one("SELECT * FROM groups_table WHERE invite_code = ?", (code,))
+
+
+def update_group(group_id, fields):
+    allowed = ["name", "description", "avatar", "theme", "join_mode", "invite_code", "is_private"]
+    sets = []
+    values = []
+    for k, v in fields.items():
+        if k in allowed:
+            sets.append(k + " = ?")
+            values.append(v)
+    if not sets:
+        return False
+    values.append(group_id)
+    execute("UPDATE groups_table SET " + ", ".join(sets) + " WHERE id = ?", tuple(values))
+    return True
+
+
+def is_group_member(group_id, user_id):
+    row = fetch_one(
+        "SELECT role FROM group_members WHERE group_id = ? AND user_id = ?",
+        (group_id, user_id)
+    )
+    return row
+
+
+def is_group_admin(group_id, user_id):
+    row = is_group_member(group_id, user_id)
+    if not row:
+        return False
+    return row["role"] in ("owner", "admin")
+
+
+def add_group_member(group_id, user_id, role="member"):
+    execute("""
+        INSERT INTO group_members (group_id, user_id, role, joined_at)
+        VALUES (?, ?, ?, ?)
+    """, (group_id, user_id, role, now_ms()))
+
+
+def remove_group_member(group_id, user_id):
+    execute(
+        "DELETE FROM group_members WHERE group_id = ? AND user_id = ?",
+        (group_id, user_id)
+    )
+
+
+def get_group_members(group_id):
+    return fetch_all("""
+        SELECT u.*, m.role, m.joined_at FROM group_members m
+        INNER JOIN users u ON u.id = m.user_id
+        WHERE m.group_id = ?
+        ORDER BY
+            CASE m.role
+                WHEN 'owner' THEN 1
+                WHEN 'admin' THEN 2
+                ELSE 3
+            END,
+            m.joined_at ASC
+    """, (group_id,))
+
+
+def count_group_members(group_id):
+    row = fetch_one(
+        "SELECT COUNT(*) AS c FROM group_members WHERE group_id = ?",
+        (group_id,)
+    )
+    return row["c"] if row else 0
+
+
+def list_user_groups(user_id):
+    return fetch_all("""
+        SELECT g.*, m.role AS my_role FROM groups_table g
+        INNER JOIN group_members m ON m.group_id = g.id
+        WHERE m.user_id = ?
+        ORDER BY g.created_at DESC
+    """, (user_id,))
+
+
+def create_group_join_request(group_id, user_id, 
