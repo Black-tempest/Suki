@@ -1,86 +1,495 @@
 {% extends "base.html" %}
 
-{% block title %}Groupes — Sukima{% endblock %}
+{% block title %}Mes groupes — Sukima{% endblock %}
 
 {% block content %}
+<style>
+.groups-layout {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 100px;
+}
+
+.groups-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.groups-header-left h1 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.8px;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 6px 0 4px;
+}
+
+.groups-header-left p {
+    font-size: 13.5px;
+    color: var(--text-3);
+    margin: 0;
+}
+
+.groups-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.group-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.group-row:hover {
+    background: var(--bg-2);
+    border-color: var(--border-light);
+    transform: translateY(-1px);
+}
+
+.group-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    overflow: hidden;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+}
+
+.group-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.group-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.group-name {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.group-desc {
+    font-size: 13px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.group-meta {
+    font-size: 11.5px;
+    color: var(--text-4);
+    margin-top: 3px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.role-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.role-badge.owner {
+    background: linear-gradient(135deg, #ffe066, #ffb700);
+    color: #4a2f00;
+}
+
+.role-badge.admin {
+    background: rgba(124, 92, 255, 0.2);
+    color: #9d7aff;
+}
+
+.mode-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 100px;
+    background: var(--bg-2);
+    color: var(--text-3);
+    border: 1px solid var(--border);
+}
+
+/* ===== THÈMES DE GROUPE ===== */
+.theme-default { background: linear-gradient(135deg, #7c5cff, #00d9ff); }
+.theme-sunset  { background: linear-gradient(135deg, #ff5c8a, #ffa726); }
+.theme-ocean   { background: linear-gradient(135deg, #00d9ff, #4a6cff); }
+.theme-forest  { background: linear-gradient(135deg, #00d68f, #00a86b); }
+.theme-rose    { background: linear-gradient(135deg, #ff5c8a, #ff8fa3); }
+.theme-gold    { background: linear-gradient(135deg, #ffe066, #ffb700); color: #4a2f00; }
+.theme-night   { background: linear-gradient(135deg, #2a2a38, #0f0f18); }
+
+/* ===== MODAL CRÉATION ===== */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.modal-overlay.hidden { display: none; }
+
+.create-modal {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.create-modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.create-modal-header h2 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+}
+
+.close-modal-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.create-modal-body {
+    padding: 22px 24px 24px;
+}
+
+.avatar-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.avatar-preview {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    color: #fff;
+    overflow: hidden;
+    cursor: pointer;
+    border: 3px solid var(--bg-1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s;
+}
+
+.avatar-preview:hover { transform: scale(1.05); }
+.avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+.avatar-hint {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 8px;
+}
+
+.form-row {
+    margin-bottom: 18px;
+}
+
+.form-row label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 8px;
+}
+
+.form-row input[type="text"],
+.form-row textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.form-row input:focus,
+.form-row textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-dim);
+}
+
+.themes-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.theme-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.theme-dot.selected {
+    border-color: var(--text);
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px var(--primary-dim);
+}
+
+.mode-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mode-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-2);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.mode-option.selected {
+    border-color: var(--primary);
+    background: var(--primary-dim);
+}
+
+.mode-option input {
+    display: none;
+}
+
+.mode-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+    line-height: 1.2;
+}
+
+.mode-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+}
+
+.mode-desc {
+    font-size: 12px;
+    color: var(--text-3);
+    line-height: 1.4;
+}
+
+.create-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.btn-full {
+    flex: 1;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+}
+
+.btn-ghost-full {
+    background: var(--bg-2);
+    color: var(--text-2);
+    border: 1px solid var(--border);
+}
+
+.btn-primary-full {
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(124, 92, 255, 0.35);
+}
+
+.btn-primary-full:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ===== ÉTAT VIDE ===== */
+.empty-groups {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-3);
+}
+
+.empty-groups-icon {
+    font-size: 72px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.empty-groups-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 8px;
+}
+
+.empty-groups-sub {
+    font-size: 13.5px;
+    color: var(--text-4);
+    max-width: 320px;
+    margin: 0 auto 24px;
+    line-height: 1.5;
+}
+</style>
+
 <div class="groups-layout">
-    <header class="groups-header">
+    <div class="groups-header">
         <div class="groups-header-left">
             <div class="section-badge">Communautés</div>
-            <h1>Groupes</h1>
-            <p>Découvre, rejoins ou crée des groupes selon tes passions</p>
+            <h1>Mes groupes</h1>
+            <p>Retrouve toutes tes conversations de groupe</p>
         </div>
         <button id="create-group-btn" class="btn btn-primary">
-            <span>➕ Créer un groupe</span>
+            <span>➕ Créer</span>
         </button>
-    </header>
-
-    <div class="groups-toolbar">
-        <div class="groups-tabs">
-            <button class="tab-btn active" data-tab="all">🌍 Tous</button>
-            <button class="tab-btn" data-tab="mine">⭐ Mes groupes</button>
-        </div>
-        <div class="groups-search">
-            <div class="input-wrap">
-                <span class="input-icon">🔍</span>
-                <input
-                    type="text"
-                    id="groups-search"
-                    class="groups-search-input"
-                    placeholder="Rechercher un groupe..."
-                >
-            </div>
-        </div>
     </div>
 
-    <div id="groups-list" class="groups-grid">
-        <div class="loader">Chargement des groupes...</div>
+    <div id="groups-list" class="groups-list">
+        <div class="loader">Chargement...</div>
     </div>
 </div>
 
 <div id="create-group-modal" class="modal-overlay hidden">
-    <div class="modal">
-        <div class="modal-header">
-            <h2>Créer un groupe</h2>
-            <button class="modal-close" id="close-modal">✕</button>
+    <div class="create-modal">
+        <div class="create-modal-header">
+            <h2>✨ Nouveau groupe</h2>
+            <button class="close-modal-btn" id="close-create-modal">✕</button>
         </div>
-        <form id="create-group-form" class="modal-body">
-            <div class="form-group">
-                <label for="group-name">Nom du groupe</label>
-                <div class="input-wrap">
-                    <span class="input-icon">👥</span>
-                    <input
-                        type="text"
-                        id="group-name"
-                        placeholder="Gaming France"
-                        required
-                        maxlength="60"
-                    >
+
+        <div class="create-modal-body">
+            <div class="avatar-picker">
+                <div class="avatar-preview" id="avatar-preview">👥</div>
+                <div class="avatar-hint">Appuie pour ajouter une photo</div>
+                <input type="file" id="avatar-input" accept="image/*" hidden>
+            </div>
+
+            <div class="form-row">
+                <label>Nom du groupe</label>
+                <input type="text" id="group-name" placeholder="Les Amis de Sukima" maxlength="60">
+            </div>
+
+            <div class="form-row">
+                <label>Description (optionnel)</label>
+                <textarea id="group-description" placeholder="De quoi parle ce groupe ?" maxlength="500" rows="3"></textarea>
+            </div>
+
+            <div class="form-row">
+                <label>Thème</label>
+                <div class="themes-row" id="themes-row">
+                    <div class="theme-dot theme-default selected" data-theme="default"></div>
+                    <div class="theme-dot theme-sunset" data-theme="sunset"></div>
+                    <div class="theme-dot theme-ocean" data-theme="ocean"></div>
+                    <div class="theme-dot theme-forest" data-theme="forest"></div>
+                    <div class="theme-dot theme-rose" data-theme="rose"></div>
+                    <div class="theme-dot theme-gold" data-theme="gold"></div>
+                    <div class="theme-dot theme-night" data-theme="night"></div>
                 </div>
             </div>
-            <div class="form-group">
-                <label for="group-description">Description</label>
-                <textarea
-                    id="group-description"
-                    placeholder="De quoi parle ce groupe ?"
-                    maxlength="500"
-                    rows="3"
-                ></textarea>
+
+            <div class="form-row">
+                <label>Mode d'adhésion</label>
+                <div class="mode-row">
+                    <label class="mode-option selected" data-mode="open">
+                        <input type="radio" name="join_mode" value="open" checked>
+                        <span class="mode-icon">🟢</span>
+                        <div>
+                            <div class="mode-label">Libre</div>
+                            <div class="mode-desc">Les membres peuvent ajouter qui ils veulent directement</div>
+                        </div>
+                    </label>
+                    <label class="mode-option" data-mode="validation">
+                        <input type="radio" name="join_mode" value="validation">
+                        <span class="mode-icon">🔒</span>
+                        <div>
+                            <div class="mode-label">Avec validation</div>
+                            <div class="mode-desc">Un admin doit approuver chaque nouvelle arrivée</div>
+                        </div>
+                    </label>
+                </div>
             </div>
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="group-private">
-                    <span>🔒 Groupe privé (sur invitation)</span>
-                </label>
+
+            <div id="create-error" class="form-error hidden"></div>
+
+            <div class="create-actions">
+                <button class="btn-full btn-ghost-full" id="cancel-create">Annuler</button>
+                <button class="btn-full btn-primary-full" id="submit-create">Créer le groupe</button>
             </div>
-            <div id="create-group-error" class="form-error hidden"></div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-ghost" id="cancel-create">Annuler</button>
-                <button type="submit" class="btn btn-primary" id="submit-create">
-                    <span class="btn-text">Créer</span>
-                </button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 {% endblock %}
