@@ -12,6 +12,20 @@ function gdVBadge(v, size) {
         '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/></svg></span>';
 }
 
+function gdIsOwnerFallback() {
+    if (!gdGroupData) return false;
+    if (gdGroupData.my_role === 'owner') return true;
+    if (gdGroupData.owner_id && Sukima.user && gdGroupData.owner_id === Sukima.user.id) return true;
+    return false;
+}
+
+function gdIsAdminFallback() {
+    if (!gdGroupData) return false;
+    if (gdGroupData.my_role === 'owner' || gdGroupData.my_role === 'admin') return true;
+    if (gdGroupData.owner_id && Sukima.user && gdGroupData.owner_id === Sukima.user.id) return true;
+    return false;
+}
+
 function gdMessageHtml(msg) {
     const isMe = msg.user_id === Sukima.user.id;
     const sender = msg.sender || {};
@@ -22,13 +36,10 @@ function gdMessageHtml(msg) {
         avatarHtml = '<img class="gd-msg-avatar" src="' + Sukima.avatarUrl(sender) + '" alt="">';
         authorHtml = '<div class="gd-msg-author">' +
             Sukima.escapeHtml(sender.display_name || sender.username || 'Anonyme') +
-            gdVBadge(sender.verified, 'sm') +
-            '</div>';
+            gdVBadge(sender.verified, 'sm') + '</div>';
     }
     return '<div class="' + cls + '" data-msg-id="' + msg.id + '">' +
-        avatarHtml +
-        '<div class="gd-msg-content">' +
-            authorHtml +
+        avatarHtml + '<div class="gd-msg-content">' + authorHtml +
             '<div class="gd-msg-bubble">' + Sukima.escapeHtml(msg.content) + '</div>' +
             '<div class="gd-msg-time">' + Sukima.timeAgo(msg.created_at) + '</div>' +
         '</div></div>';
@@ -48,8 +59,6 @@ function gdLoadMessages() {
         }
         container.innerHTML = data.messages.map(gdMessageHtml).join('');
         container.scrollTop = container.scrollHeight;
-    }).catch(function() {
-        container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon">❌</div><div class="gd-empty-title">Erreur réseau</div></div>';
     });
 }
 
@@ -66,9 +75,7 @@ function gdAppendMessage(msg) {
 function gdInitSocket() {
     if (!window.io) return;
     gdSocket = io({ auth: { token: Sukima.token } });
-    gdSocket.on('connect', function() {
-        gdSocket.emit('join_group', { group_id: gdGroupId });
-    });
+    gdSocket.on('connect', function() { gdSocket.emit('join_group', { group_id: gdGroupId }); });
     gdSocket.on('group_message', function(data) {
         if (data.group_id !== gdGroupId) return;
         gdAppendMessage(data.message);
@@ -90,7 +97,7 @@ function gdInitSocket() {
             }
         });
     }
-}
+    }
 
 
 function gdLoadMembers() {
@@ -98,14 +105,9 @@ function gdLoadMembers() {
     if (!container) return;
     container.innerHTML = '<div class="loader-small">Chargement...</div>';
     Sukima.get('/api/groups/' + gdGroupId + '/members').then(function(data) {
-        if (!data.ok) {
-            container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon">❌</div><div class="gd-empty-title">Erreur</div></div>';
-            return;
-        }
+        if (!data.ok) { container.innerHTML = '<div class="gd-empty"><div class="gd-empty-title">Erreur</div></div>'; return; }
         container.innerHTML = data.members.map(gdMemberRowHtml).join('');
         gdAttachMemberHandlers();
-    }).catch(function() {
-        container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon">❌</div><div class="gd-empty-title">Erreur réseau</div></div>';
     });
 }
 
@@ -113,9 +115,9 @@ function gdMemberRowHtml(m) {
     const u = m.user || {};
     const role = m.role || 'member';
     const isMe = u.id === Sukima.user.id;
-    const canManage = gdIsAdmin() && !isMe && role !== 'owner';
-    const canPromote = gdIsOwner() && !isMe && role === 'member';
-    const canDemote = gdIsOwner() && !isMe && role === 'admin';
+    const canManage = gdIsAdminFallback() && !isMe && role !== 'owner';
+    const canPromote = gdIsOwnerFallback() && !isMe && role === 'member';
+    const canDemote = gdIsOwnerFallback() && !isMe && role === 'admin';
     let roleBadge = '';
     if (role === 'owner') roleBadge = '<span class="role-badge owner">👑</span>';
     else if (role === 'admin') roleBadge = '<span class="role-badge admin">⭐</span>';
@@ -142,18 +144,15 @@ function gdAttachMemberHandlers() {
             if (action === 'promote') {
                 if (!confirm('Promouvoir ce membre en admin ?')) return;
                 const res = await Sukima.post('/api/groups/' + gdGroupId + '/promote/' + userId);
-                if (res.ok) { showToast('Promu admin ⭐', 'success'); gdLoadMembers(); }
-                else showToast(res.error || 'Erreur', 'error');
+                if (res.ok) { showToast('Promu ⭐', 'success'); gdLoadMembers(); } else showToast(res.error || 'Erreur', 'error');
             } else if (action === 'demote') {
                 if (!confirm('Rétrograder cet admin ?')) return;
                 const res = await Sukima.post('/api/groups/' + gdGroupId + '/demote/' + userId);
-                if (res.ok) { showToast('Rétrogradé', 'success'); gdLoadMembers(); }
-                else showToast(res.error || 'Erreur', 'error');
+                if (res.ok) { showToast('Rétrogradé', 'success'); gdLoadMembers(); } else showToast(res.error || 'Erreur', 'error');
             } else if (action === 'remove') {
                 if (!confirm('Retirer ce membre ?')) return;
                 const res = await Sukima.del('/api/groups/' + gdGroupId + '/members/' + userId);
-                if (res.ok) { showToast('Membre retiré', 'success'); gdLoadMembers(); }
-                else showToast(res.error || 'Erreur', 'error');
+                if (res.ok) { showToast('Retiré', 'success'); gdLoadMembers(); } else showToast(res.error || 'Erreur', 'error');
             }
         });
     });
@@ -161,28 +160,45 @@ function gdAttachMemberHandlers() {
 
 function gdLoadSettings() {
     const container = document.getElementById('gd-settings-content');
-    if (!container) return;
+    if (!container || !gdGroupData) return;
+
     const data = gdGroupData;
-    if (!data) return;
-    const isAdminUser = (data.my_role === 'owner' || data.my_role === 'admin');
-    const isOwnerUser = (data.my_role === 'owner');
+    const canEdit = gdIsAdminFallback();
+    const isOwner = gdIsOwnerFallback();
+
     const themesHtml = ['default','sunset','ocean','forest','rose','gold','night'].map(function(t) {
         const sel = (data.theme || 'default') === t ? ' selected' : '';
         return '<div class="gd-theme-dot theme-' + t + sel + '" data-theme="' + t + '" onclick="gdSelectTheme(\'' + t + '\')"></div>';
     }).join('');
+
     const inviteLink = window.location.origin + '/groups/join/' + (data.invite_code || '');
+
+    const photoPreview = data.avatar
+        ? '<img src="' + Sukima.escapeHtml(data.avatar) + '" style="width:100%;height:100%;object-fit:cover;">'
+        : gdInitials(data.name);
+
     container.innerHTML =
         '<div class="gd-setting">' +
+            '<div class="gd-setting-label">📷 Photo du groupe</div>' +
+            '<div style="display:flex;gap:12px;align-items:center;margin-top:10px;">' +
+                '<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7c5cff,#00d9ff);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;flex-shrink:0;">' + photoPreview + '</div>' +
+                '<div style="display:flex;flex-direction:column;gap:6px;">' +
+                    (canEdit ? '<button class="gd-action-btn primary" onclick="gdPickAvatar()">' + (data.avatar ? 'Changer' : 'Ajouter une photo') + '</button>' : '') +
+                    (canEdit && data.avatar ? '<button class="gd-action-btn danger" onclick="gdRemoveAvatar()">Retirer</button>' : '') +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+        '<div class="gd-setting">' +
             '<div class="gd-setting-label">Nom du groupe</div>' +
-            '<input type="text" id="set-name" value="' + Sukima.escapeHtml(data.name) + '" maxlength="60" ' + (isAdminUser ? '' : 'readonly') + '>' +
+            '<input type="text" id="set-name" value="' + Sukima.escapeHtml(data.name) + '" maxlength="60" ' + (canEdit ? '' : 'readonly') + '>' +
         '</div>' +
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Description</div>' +
-            '<textarea id="set-description" rows="3" maxlength="500" ' + (isAdminUser ? '' : 'readonly') + '>' + Sukima.escapeHtml(data.description || '') + '</textarea>' +
+            '<textarea id="set-description" rows="3" maxlength="500" ' + (canEdit ? '' : 'readonly') + '>' + Sukima.escapeHtml(data.description || '') + '</textarea>' +
         '</div>' +
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Thème</div>' +
-            '<div class="gd-themes-row" id="set-themes">' + themesHtml + '</div>' +
+            '<div class="gd-themes-row">' + themesHtml + '</div>' +
         '</div>' +
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Mode d\'adhésion</div>' +
@@ -191,7 +207,7 @@ function gdLoadSettings() {
                     '<div class="gd-setting-title">' + (data.join_mode === 'validation' ? '🔒 Avec validation' : '🟢 Libre') + '</div>' +
                     '<div class="gd-setting-desc">' + (data.join_mode === 'validation' ? 'Les admins valident' : 'Les membres peuvent ajouter') + '</div>' +
                 '</div>' +
-                (isAdminUser ? '<button class="gd-action-btn primary" onclick="gdToggleMode()">Changer</button>' : '') +
+                (canEdit ? '<button class="gd-action-btn primary" onclick="gdToggleMode()">Changer</button>' : '') +
             '</div>' +
         '</div>' +
         '<div class="gd-setting">' +
@@ -201,11 +217,12 @@ function gdLoadSettings() {
                 '<button class="gd-action-btn primary" onclick="gdCopyInvite()">Copier</button>' +
             '</div>' +
         '</div>' +
-        (isAdminUser ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">💾 Enregistrer les modifications</button></div>' : '') +
+        (canEdit ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">💾 Enregistrer les modifications</button></div>' : '') +
         '<div class="gd-danger-zone">' +
-            (!isOwnerUser ? '<button class="gd-danger-btn leave" onclick="gdLeave()">🚪 Quitter le groupe</button>' : '') +
-            (isOwnerUser ? '<button class="gd-danger-btn delete" onclick="gdDelete()">🗑️ Supprimer le groupe</button>' : '') +
+            (!isOwner ? '<button class="gd-danger-btn leave" onclick="gdLeave()">🚪 Quitter le groupe</button>' : '') +
+            (isOwner ? '<button class="gd-danger-btn delete" onclick="gdDelete()">🗑️ Supprimer le groupe</button>' : '') +
         '</div>';
+
     gdSelectedTheme = data.theme || 'default';
 }
 
@@ -214,10 +231,22 @@ function gdSelectTheme(t) {
     document.querySelectorAll('#gd-settings-content [data-theme]').forEach(function(d) {
         d.classList.toggle('selected', d.getAttribute('data-theme') === t);
     });
+    var a = document.getElementById('gd-avatar');
+    if (a && gdGroupData) {
+        a.className = 'gd-avatar theme-' + t;
+        if (gdGroupData.avatar) {
+            a.innerHTML = '<img src="' + Sukima.escapeHtml(gdGroupData.avatar) + '" alt="">';
+            if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">📷</div>';
+        } else {
+            var inner = gdInitials(gdGroupData.name);
+            if (gdIsAdminFallback()) inner += '<div class="gd-avatar-cam">📷</div>';
+            a.innerHTML = inner;
+        }
+    }
 }
 
 function gdCopyInvite() {
-    const inp = document.getElementById('set-invite');
+    var inp = document.getElementById('set-invite');
     if (!inp) return;
     inp.select();
     try { document.execCommand('copy'); showToast('Lien copié 📋', 'success'); }
@@ -225,27 +254,28 @@ function gdCopyInvite() {
 }
 
 async function gdToggleMode() {
-    const newMode = gdGroupData.join_mode === 'validation' ? 'open' : 'validation';
-    const res = await Sukima.api('/api/groups/' + gdGroupId, {
+    var newMode = gdGroupData.join_mode === 'validation' ? 'open' : 'validation';
+    var res = await Sukima.api('/api/groups/' + gdGroupId, {
         method: 'PUT',
         body: JSON.stringify({ join_mode: newMode })
     });
     if (res.ok) {
         gdGroupData.join_mode = newMode;
         showToast('Mode modifié', 'success');
+        gdRenderHeader();
         gdLoadSettings();
     } else showToast(res.error || 'Erreur', 'error');
 }
 
 async function gdSaveSettings() {
-    const nameEl = document.getElementById('set-name');
-    const descEl = document.getElementById('set-description');
+    var nameEl = document.getElementById('set-name');
+    var descEl = document.getElementById('set-description');
     if (!nameEl || !descEl) return;
-    const name = nameEl.value.trim();
-    const desc = descEl.value.trim();
+    var name = nameEl.value.trim();
+    var desc = descEl.value.trim();
     if (!name || name.length < 2) { showToast('Nom trop court', 'warning'); return; }
     try {
-        const res = await Sukima.api('/api/groups/' + gdGroupId, {
+        var res = await Sukima.api('/api/groups/' + gdGroupId, {
             method: 'PUT',
             body: JSON.stringify({ name: name, description: desc, theme: gdSelectedTheme })
         });
@@ -257,9 +287,23 @@ async function gdSaveSettings() {
     } catch(e) { showToast('Erreur réseau', 'error'); }
 }
 
+async function gdRemoveAvatar() {
+    if (!confirm('Retirer la photo du groupe ?')) return;
+    var res = await Sukima.api('/api/groups/' + gdGroupId, {
+        method: 'PUT',
+        body: JSON.stringify({ avatar: '' })
+    });
+    if (res.ok) {
+        gdGroupData.avatar = null;
+        gdRenderHeader();
+        showToast('Photo retirée', 'success');
+        gdLoadSettings();
+    } else showToast(res.error || 'Erreur', 'error');
+}
+
 async function gdLeave() {
     if (!confirm('Quitter ce groupe ?')) return;
-    const res = await Sukima.post('/api/groups/' + gdGroupId + '/leave');
+    var res = await Sukima.post('/api/groups/' + gdGroupId + '/leave');
     if (res.ok) {
         showToast('Tu as quitté le groupe', 'success');
         setTimeout(function(){ window.location.href='/groups'; }, 500);
@@ -269,7 +313,7 @@ async function gdLeave() {
 async function gdDelete() {
     if (!confirm('⚠️ Supprimer DÉFINITIVEMENT ce groupe ?')) return;
     if (!confirm('Es-tu vraiment sûr ? Action irréversible.')) return;
-    const res = await Sukima.del('/api/groups/' + gdGroupId);
+    var res = await Sukima.del('/api/groups/' + gdGroupId);
     if (res.ok) {
         showToast('Groupe supprimé', 'success');
         setTimeout(function(){ window.location.href='/groups'; }, 500);
@@ -277,21 +321,18 @@ async function gdDelete() {
 }
 
 function gdPickAvatar() {
-    if (!gdIsAdmin()) return;
-    const input = document.getElementById('gd-avatar-input');
+    if (!gdIsAdminFallback()) { showToast('Seuls les admins peuvent changer la photo', 'warning'); return; }
+    var input = document.getElementById('gd-avatar-input');
     if (input) input.click();
 }
 
 async function gdUploadAvatar(file) {
-    if (file.size > 10 * 1024 * 1024) {
-        showToast('Fichier trop lourd (max 10 MB)', 'error');
-        return;
-    }
+    if (file.size > 10 * 1024 * 1024) { showToast('Fichier trop lourd (max 10 MB)', 'error'); return; }
     showToast('Upload en cours...', 'info');
     try {
-        const up = await Sukima.upload(file);
+        var up = await Sukima.upload(file);
         if (!up.ok) { showToast(up.error || 'Erreur upload', 'error'); return; }
-        const res = await Sukima.api('/api/groups/' + gdGroupId, {
+        var res = await Sukima.api('/api/groups/' + gdGroupId, {
             method: 'PUT',
             body: JSON.stringify({ avatar: up.url })
         });
@@ -299,15 +340,18 @@ async function gdUploadAvatar(file) {
             gdGroupData.avatar = up.url;
             gdRenderHeader();
             showToast('Photo mise à jour ✅', 'success');
+            if (document.getElementById('gd-settings-content').children.length > 0) {
+                gdLoadSettings();
+            }
         } else showToast(res.error || 'Erreur', 'error');
     } catch(e) { showToast('Erreur réseau', 'error'); }
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    const input = document.getElementById('gd-avatar-input');
+    var input = document.getElementById('gd-avatar-input');
     if (input) {
         input.addEventListener('change', function() {
-            const file = input.files[0];
+            var file = input.files[0];
             if (file) gdUploadAvatar(file);
             input.value = '';
         });
