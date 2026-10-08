@@ -549,19 +549,20 @@
             <div class="gd-name" id="gd-name">Chargement...</div>
             <div class="gd-sub" id="gd-sub">...</div>
         </div>
-        <button class="gd-menu-btn" id="gd-menu-btn" title="Menu">⚙️</button>
+     <details class="gd-menu-wrapper">
+            <summary class="gd-menu-btn" title="Menu">⚙️</summary>
+            <div class="gd-dropdown">
+                <button class="gd-dropdown-item" onclick="window.gdShowMembers && window.gdShowMembers()">
+                    <span class="gd-dd-icon">👥</span>
+                    <span>Voir les membres</span>
+                </button>
+                <button class="gd-dropdown-item" onclick="window.gdShowSettings && window.gdShowSettings()">
+                    <span class="gd-dd-icon">⚙️</span>
+                    <span>Paramètres du groupe</span>
+                </button>
+            </div>
+        </details>
     </header>
-
-    <div class="gd-dropdown hidden" id="gd-dropdown">
-        <button class="gd-dropdown-item" id="dd-members">
-            <span class="gd-dd-icon">👥</span>
-            <span>Voir les membres</span>
-        </button>
-        <button class="gd-dropdown-item" id="dd-settings">
-            <span class="gd-dd-icon">⚙️</span>
-            <span>Paramètres du groupe</span>
-        </button>
-    </div>
 
     <div class="gd-content">
         <!-- VUE CHAT -->
