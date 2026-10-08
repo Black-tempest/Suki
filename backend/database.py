@@ -530,7 +530,7 @@ def get_connection_history(user_id):
 def create_password_reset(token, user_id, expires_at):
     execute(
         "INSERT INTO password_resets (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
-        (token, user_id, expires_at, now_ms())
+        (token, user_id, expires_at, now_ms())r
     )
 
 
@@ -544,6 +544,7 @@ def mark_password_reset_used(token):
 
 def delete_expired_password_resets():
     execute("DELETE FROM password_resets WHERE expires_at < ? OR used = 1", (now_ms(),))
+
 
 
 # ============================================================
@@ -636,4 +637,40 @@ def list_user_groups(user_id):
     """, (user_id,))
 
 
-def create_group_join_request(group_id, user_id, 
+def create_group_join_request(group_id, user_id, invited_by=None):
+    execute("""
+        INSERT INTO group_join_requests (group_id, user_id, invited_by, status, created_at)
+        VALUES (?, ?, ?, 'pending', ?)
+    """, (group_id, user_id, invited_by, now_ms()))
+
+
+def get_pending_request(group_id, user_id):
+    return fetch_one("""
+        SELECT * FROM group_join_requests
+        WHERE group_id = ? AND user_id = ? AND status = 'pending'
+        LIMIT 1
+    """, (group_id, user_id))
+
+
+def list_pending_requests(group_id):
+    return fetch_all("""
+        SELECT r.*, u.username, u.display_name, u.avatar, u.verified
+        FROM group_join_requests r
+        INNER JOIN users u ON u.id = r.user_id
+        WHERE r.group_id = ? AND r.status = 'pending'
+        ORDER BY r.created_at DESC
+    """, (group_id,))
+
+
+def update_join_request_status(request_id, status):
+    execute(
+        "UPDATE group_join_requests SET status = ? WHERE id = ?",
+        (status, request_id)
+    )
+
+
+def delete_join_request(group_id, user_id):
+    execute(
+        "DELETE FROM group_join_requests WHERE group_id = ? AND user_id = ?",
+        (group_id, user_id)
+                       )
