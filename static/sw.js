@@ -1,8 +1,9 @@
-const CACHE_NAME = 'sukima-v1';
+const CACHE_NAME = 'sukima-v2';
 const STATIC_ASSETS = [
     '/static/css/base.css',
     '/static/css/components.css',
     '/static/css/pages.css',
+    '/static/css/profile.css',
     '/static/js/app.js',
     '/static/js/feed.js',
     '/static/manifest.json'
@@ -29,9 +30,18 @@ self.addEventListener('activate', function (event) {
                     }
                 })
             );
+        }).then(function () {
+            return self.clients.claim();
+        }).then(function () {
+            return self.clients.matchAll({ type: 'window' });
+        }).then(function (clients) {
+            clients.forEach(function (client) {
+                if (client.url && 'navigate' in client) {
+                    client.navigate(client.url);
+                }
+            });
         })
     );
-    self.clients.claim();
 });
 
 self.addEventListener('fetch', function (event) {
@@ -43,6 +53,24 @@ self.addEventListener('fetch', function (event) {
 
     if (event.request.method !== 'GET') return;
     if (!event.request.url.startsWith('http')) return;
+
+    const isHtml = event.request.mode === 'navigate'
+        || (event.request.headers.get('accept') || '').includes('text/html');
+
+    if (isHtml) {
+        event.respondWith(
+            fetch(event.request).catch(function () {
+                return caches.match(event.request);
+            })
+        );
+        return;
+    }
+
+    const isStatic = url.pathname.startsWith('/static/');
+
+    if (!isStatic) {
+        return;
+    }
 
     event.respondWith(
         caches.match(event.request).then(function (cached) {
@@ -58,7 +86,7 @@ self.addEventListener('fetch', function (event) {
                 return cached;
             });
 
-            return cached || fetchPromise;
+            return fetchPromise;
         })
     );
 });
