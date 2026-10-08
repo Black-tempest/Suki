@@ -101,8 +101,8 @@ async function loadGroupsForChat() {
     if (!container) return;
 
     try {
-        const data = await Sukima.get('/api/groups?mine=1');
-        if (!data.ok || data.groups.length === 0) {
+        const data = await Sukima.get('/api/groups');
+        if (!data.ok || !data.groups || data.groups.length === 0) {
             container.innerHTML = `
                 <div class="empty-mini">
                     <div class="empty-mini-icon">👥</div>
@@ -116,7 +116,7 @@ async function loadGroupsForChat() {
         container.querySelectorAll('.conversation').forEach(function (el) {
             el.addEventListener('click', function () {
                 const gid = parseInt(el.getAttribute('data-group-id'));
-                openGroupChat(gid);
+                window.location.href = '/groups/' + gid;
             });
         });
     } catch (e) {
@@ -178,66 +178,10 @@ async function openPrivateChat(userId) {
 }
 
 async function openGroupChat(groupId) {
-    currentChatType = 'group';
-    currentGroupId = groupId;
-    currentChatUser = null;
-
-    try {
-        const gInfo = await Sukima.get('/api/groups/' + groupId);
-        if (!gInfo.ok) {
-            showToast('Erreur', 'error');
-            return;
-        }
-
-        const group = gInfo.group;
-
-        document.getElementById('chat-empty').classList.add('hidden');
-        document.getElementById('chat-window').classList.remove('hidden');
-
-        const avatarEl = document.getElementById('chat-header-avatar');
-        avatarEl.src = 'data:image/svg+xml,' + encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
-            '<rect fill="#7c5cff" width="100" height="100"/>' +
-            '<text x="50" y="66" font-size="50" text-anchor="middle" fill="white" font-family="Arial">👥</text>' +
-            '</svg>'
-        );
-
-        const nameEl = document.getElementById('chat-header-name');
-        nameEl.innerHTML = Sukima.escapeHtml(group.name);
-
-        document.getElementById('chat-header-status').textContent = group.members_count + ' membres';
-
-        if (socket) {
-            socket.emit('join_group', { group_id: groupId });
-        }
-
-        const data = await Sukima.get('/api/groups/' + groupId + '/messages?limit=100');
-        const container = document.getElementById('messages-container');
-        if (data.ok && data.messages.length === 0) {
-            container.innerHTML = '<div class="loader-small">Aucun message. Sois le premier !</div>';
-        } else if (data.ok) {
-            container.innerHTML = data.messages.map(function (m) {
-                return messageHtml(m, m.user_id === Sukima.user.id);
-            }).join('');
-        }
-
-        container.scrollTop = container.scrollHeight;
-
-        document.querySelectorAll('.conversation').forEach(function (el) {
-            el.classList.remove('active');
-            if (parseInt(el.getAttribute('data-group-id')) === groupId) {
-                el.classList.add('active');
-            }
-        });
-
-        if (window.innerWidth <= 800) {
-            document.getElementById('chat-sidebar').classList.add('mobile-hidden');
-            document.getElementById('chat-main').classList.remove('mobile-hidden');
-        }
-    } catch (e) {
-        showToast('Erreur réseau', 'error');
-    }
+    window.location.href = '/groups/' + groupId;
 }
+
+
 
 function appendMessage(msg) {
     const container = document.getElementById('messages-container');
