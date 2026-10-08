@@ -26,6 +26,14 @@ function gdIsAdminFallback() {
     return false;
 }
 
+function gdApplyThemeToChat(theme) {
+    var container = document.getElementById('gd-messages');
+    if (!container) return;
+    var classes = container.className.split(' ').filter(function(c) { return c.indexOf('theme-') !== 0; });
+    classes.push('theme-' + (theme || 'default'));
+    container.className = classes.join(' ');
+}
+
 function gdMessageHtml(msg) {
     const isMe = msg.user_id === Sukima.user.id;
     const sender = msg.sender || {};
@@ -97,7 +105,7 @@ function gdInitSocket() {
             }
         });
     }
-    }
+        }
 
 
 function gdLoadMembers() {
@@ -182,8 +190,8 @@ function gdLoadSettings() {
             '<div class="gd-setting-label">📷 Photo du groupe</div>' +
             '<div style="display:flex;gap:12px;align-items:center;margin-top:10px;">' +
                 '<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7c5cff,#00d9ff);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;flex-shrink:0;">' + photoPreview + '</div>' +
-                '<div style="display:flex;flex-direction:column;gap:6px;">' +
-                    (canEdit ? '<button class="gd-action-btn primary" onclick="gdPickAvatar()">' + (data.avatar ? 'Changer' : 'Ajouter une photo') + '</button>' : '') +
+                '<div style="display:flex;flex-direction:column;gap:6px;flex:1;">' +
+                    (canEdit ? '<label class="gd-action-btn primary" style="cursor:pointer;text-align:center;display:block;">' + (data.avatar ? 'Changer la photo' : 'Ajouter une photo') + '<input type="file" accept="image/*" style="display:none;" onchange="gdHandleAvatarFile(this)"></label>' : '') +
                     (canEdit && data.avatar ? '<button class="gd-action-btn danger" onclick="gdRemoveAvatar()">Retirer</button>' : '') +
                 '</div>' +
             '</div>' +
@@ -197,8 +205,9 @@ function gdLoadSettings() {
             '<textarea id="set-description" rows="3" maxlength="500" ' + (canEdit ? '' : 'readonly') + '>' + Sukima.escapeHtml(data.description || '') + '</textarea>' +
         '</div>' +
         '<div class="gd-setting">' +
-            '<div class="gd-setting-label">Thème</div>' +
+            '<div class="gd-setting-label">Thème de la discussion</div>' +
             '<div class="gd-themes-row">' + themesHtml + '</div>' +
+            '<div style="font-size:11.5px;color:var(--text-4);margin-top:8px;">Le thème s\'applique au fond de la discussion et à tes bulles.</div>' +
         '</div>' +
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Mode d\'adhésion</div>' +
@@ -219,11 +228,12 @@ function gdLoadSettings() {
         '</div>' +
         (canEdit ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">💾 Enregistrer les modifications</button></div>' : '') +
         '<div class="gd-danger-zone">' +
-            (!isOwner ? '<button class="gd-danger-btn leave" onclick="gdLeave()">🚪 Quitter le groupe</button>' : '') +
+            '<button class="gd-danger-btn leave" onclick="gdLeave()">🚪 Quitter le groupe</button>' +
             (isOwner ? '<button class="gd-danger-btn delete" onclick="gdDelete()">🗑️ Supprimer le groupe</button>' : '') +
         '</div>';
 
     gdSelectedTheme = data.theme || 'default';
+    gdApplyThemeToChat(gdSelectedTheme);
 }
 
 function gdSelectTheme(t) {
@@ -231,6 +241,7 @@ function gdSelectTheme(t) {
     document.querySelectorAll('#gd-settings-content [data-theme]').forEach(function(d) {
         d.classList.toggle('selected', d.getAttribute('data-theme') === t);
     });
+    gdApplyThemeToChat(t);
     var a = document.getElementById('gd-avatar');
     if (a && gdGroupData) {
         a.className = 'gd-avatar theme-' + t;
@@ -282,6 +293,7 @@ async function gdSaveSettings() {
         if (res.ok) {
             gdGroupData = Object.assign(gdGroupData, res.group);
             gdRenderHeader();
+            gdApplyThemeToChat(gdSelectedTheme);
             showToast('Enregistré ✅', 'success');
         } else showToast(res.error || 'Erreur', 'error');
     } catch(e) { showToast('Erreur réseau', 'error'); }
@@ -305,8 +317,9 @@ async function gdLeave() {
     if (!confirm('Quitter ce groupe ?')) return;
     var res = await Sukima.post('/api/groups/' + gdGroupId + '/leave');
     if (res.ok) {
-        showToast('Tu as quitté le groupe', 'success');
-        setTimeout(function(){ window.location.href='/groups'; }, 500);
+        if (res.group_deleted) showToast('Tu étais seul, le groupe a été supprimé', 'success');
+        else showToast('Tu as quitté le groupe', 'success');
+        setTimeout(function(){ window.location.href='/groups'; }, 800);
     } else showToast(res.error || 'Erreur', 'error');
 }
 
@@ -326,6 +339,28 @@ function gdPickAvatar() {
     if (input) input.click();
 }
 
+async function gdHandleAvatarFile(inputEl) {
+    var file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { showToast('Fichier trop lourd (max 10 MB)', 'error'); inputEl.value=''; return; }
+    showToast('Upload en cours...', 'info');
+    try {
+        var up = await Sukima.upload(file);
+        if (!up.ok) { showToast(up.error || 'Erreur upload', 'error'); return; }
+        var res = await Sukima.api('/api/groups/' + gdGroupId, {
+            method: 'PUT',
+            body: JSON.stringify({ avatar: up.url })
+        });
+        if (res.ok) {
+            gdGroupData.avatar = up.url;
+            gdRenderHeader();
+            showToast('Photo mise à jour ✅', 'success');
+            gdLoadSettings();
+        } else showToast(res.error || 'Erreur', 'error');
+    } catch(e) { showToast('Erreur réseau', 'error'); }
+    inputEl.value = '';
+}
+
 async function gdUploadAvatar(file) {
     if (file.size > 10 * 1024 * 1024) { showToast('Fichier trop lourd (max 10 MB)', 'error'); return; }
     showToast('Upload en cours...', 'info');
@@ -340,9 +375,7 @@ async function gdUploadAvatar(file) {
             gdGroupData.avatar = up.url;
             gdRenderHeader();
             showToast('Photo mise à jour ✅', 'success');
-            if (document.getElementById('gd-settings-content').children.length > 0) {
-                gdLoadSettings();
-            }
+            gdLoadSettings();
         } else showToast(res.error || 'Erreur', 'error');
     } catch(e) { showToast('Erreur réseau', 'error'); }
 }
