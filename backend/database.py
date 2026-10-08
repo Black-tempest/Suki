@@ -530,7 +530,7 @@ def get_connection_history(user_id):
 def create_password_reset(token, user_id, expires_at):
     execute(
         "INSERT INTO password_resets (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
-        (token, user_id, expires_at, now_ms())r
+        (token, user_id, expires_at, now_ms())
     )
 
 
