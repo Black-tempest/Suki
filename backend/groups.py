@@ -195,8 +195,8 @@ def route_update_group(group_id):
 # SUPPRIMER (owner)
 # ============================================================
 
-@groups_bp.route("/api/groups/<int:group_id>", methods=["DELETE"])
-def route_delete_group(group_id):
+@groups_bp.route("/api/groups/<int:group_id>/leave", methods=["POST"])
+def route_leave_group(group_id):
     user = get_current_user()
     if not user:
         return jsonify({"ok": False, "error": "Not authenticated"}), 401
@@ -205,11 +205,24 @@ def route_delete_group(group_id):
     if not group:
         return jsonify({"ok": False, "error": "Group not found"}), 404
 
-    if group["owner_id"] != user["id"]:
-        return jsonify({"ok": False, "error": "Seul le créateur peut supprimer"}), 403
+    is_owner = (group["owner_id"] == user["id"])
 
-    execute("DELETE FROM groups_table WHERE id = ?", (group_id,))
-    log("Group deleted: " + str(group_id))
+    if is_owner:
+        others = fetch_all(
+            "SELECT user_id, role FROM group_members WHERE group_id = ? AND user_id != ? ORDER BY CASE role WHEN 'admin' THEN 1 ELSE 2 END, joined_at ASC LIMIT 1",
+            (group_id, user["id"])
+        )
+        if not others:
+            execute("DELETE FROM groups_table WHERE id = ?", (group_id,))
+            log("Group auto-deleted (owner left alone): " + str(group_id))
+            return jsonify({"ok": True, "group_deleted": True})
+
+        new_owner = others[0]["user_id"]
+        execute("UPDATE groups_table SET owner_id = ? WHERE id = ?", (new_owner, group_id))
+        execute("UPDATE group_members SET role = 'owner' WHERE group_id = ? AND user_id = ?", (group_id, new_owner))
+        log("Ownership transferred to " + str(new_owner) + " in group " + str(group_id))
+
+    remove_group_member(group_id, user["id"])
     return jsonify({"ok": True})
 
 
