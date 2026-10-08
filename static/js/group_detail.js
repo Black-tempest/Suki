@@ -312,4 +312,5 @@ document.addEventListener('DOMContentLoaded', function() {
             input.value = '';
         });
     }
+    if (typeof gdInit === 'function') gdInit();
 });
