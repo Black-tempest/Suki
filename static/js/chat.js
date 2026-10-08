@@ -8,8 +8,8 @@ function verifiedBadgeHtml(verified, size) {
     if (!verified) return '';
     const cls = 'suk-verified-inline' + (size ? ' ' + size : '');
     return '<span class="' + cls + '">' +
-        '<svg viewBox="0 0 24 24" fill="white">' +
-        '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>' +
+        '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
+        '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/>' +
         '</svg></span>';
 }
 
