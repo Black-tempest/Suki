@@ -572,3 +572,5 @@ document.addEventListener('DOMContentLoaded', async function () {
         window.location.href = '/groups';
     });
 });
+window.gdLoadMembers = loadMembers;
+window.gdLoadSettings = loadSettings;
