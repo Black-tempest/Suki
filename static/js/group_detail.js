@@ -1,7 +1,6 @@
 let groupId = null;
 let groupData = null;
 let socket = null;
-let currentTab = 'chat';
 
 const THEMES = ['default', 'sunset', 'ocean', 'forest', 'rose', 'gold', 'night'];
 
@@ -38,10 +37,6 @@ function isOwner() {
     return groupData && groupData.my_role === 'owner';
 }
 
-/* ============================================ */
-/* HEADER                                        */
-/* ============================================ */
-
 function renderHeader() {
     const avatarEl = document.getElementById('gd-avatar');
     const nameEl = document.getElementById('gd-name');
@@ -66,9 +61,7 @@ function renderHeader() {
     document.title = groupData.name + ' — Sukima';
 }
 
-/* ============================================ */
-/* CHAT                                          */
-/* ============================================ */
+/* ============ CHAT ============ */
 
 function messageHtml(msg) {
     const isMe = msg.user_id === Sukima.user.id;
@@ -175,9 +168,7 @@ function initMessageForm() {
     });
 }
 
-/* ============================================ */
-/* MEMBRES                                       */
-/* ============================================ */
+/* ============ MEMBRES ============ */
 
 async function loadMembers() {
     const container = document.getElementById('gd-members-list');
@@ -262,11 +253,11 @@ function attachMemberHandlers() {
             }
         });
     });
-}
+        }
 
-/* ============================================ */
-/* PARAMÈTRES                                    */
-/* ============================================ */
+
+
+/* ============ PARAMÈTRES ============ */
 
 async function loadSettings() {
     const container = document.getElementById('gd-settings-content');
@@ -485,34 +476,64 @@ function attachSettingsHandlers() {
     }
 }
 
-/* ============================================ */
-/* TABS                                          */
-/* ============================================ */
+/* ============ VUES ============ */
 
-function initTabs() {
-    document.querySelectorAll('.gd-tab').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('.gd-tab').forEach(function (b) {
-                b.classList.remove('active');
-            });
-            btn.classList.add('active');
-            currentTab = btn.getAttribute('data-tab');
-
-            document.querySelectorAll('.gd-panel').forEach(function (p) {
-                p.classList.add('hidden');
-            });
-            const target = document.getElementById('panel-' + currentTab);
-            if (target) target.classList.remove('hidden');
-
-            if (currentTab === 'members') loadMembers();
-            if (currentTab === 'settings') loadSettings();
-        });
+function showView(name) {
+    document.querySelectorAll('.gd-view').forEach(function (v) {
+        v.classList.add('hidden');
     });
+    const target = document.getElementById('view-' + name);
+    if (target) target.classList.remove('hidden');
 }
 
-/* ============================================ */
-/* INIT                                          */
-/* ============================================ */
+function closeDropdown() {
+    const dd = document.getElementById('gd-dropdown');
+    if (dd) dd.classList.add('hidden');
+}
+
+function initMenu() {
+    const menuBtn = document.getElementById('gd-menu-btn');
+    const dd = document.getElementById('gd-dropdown');
+    const ddMembers = document.getElementById('dd-members');
+    const ddSettings = document.getElementById('dd-settings');
+
+    if (menuBtn && dd) {
+        menuBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            dd.classList.toggle('hidden');
+        });
+    }
+
+    if (ddMembers) {
+        ddMembers.addEventListener('click', function () {
+            closeDropdown();
+            showView('members');
+            loadMembers();
+        });
+    }
+
+    if (ddSettings) {
+        ddSettings.addEventListener('click', function () {
+            closeDropdown();
+            showView('settings');
+            loadSettings();
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (dd && !dd.contains(e.target) && e.target !== menuBtn) {
+            closeDropdown();
+        }
+    });
+
+    const membersBack = document.getElementById('members-back');
+    if (membersBack) membersBack.addEventListener('click', function () { showView('chat'); });
+
+    const settingsBack = document.getElementById('settings-back');
+    if (settingsBack) settingsBack.addEventListener('click', function () { showView('chat'); });
+}
+
+/* ============ INIT ============ */
 
 document.addEventListener('DOMContentLoaded', async function () {
     if (!Sukima.isLoggedIn()) {
@@ -541,7 +562,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     renderHeader();
-    initTabs();
+    initMenu();
     initMessageForm();
     initSocket();
     await loadMessages();
@@ -550,19 +571,4 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (backBtn) backBtn.addEventListener('click', function () {
         window.location.href = '/groups';
     });
-
-    const menuBtn = document.getElementById('gd-menu-btn');
-    if (menuBtn) {
-        menuBtn.addEventListener('click', function () {
-            document.querySelectorAll('.gd-tab').forEach(function (b) {
-                b.classList.remove('active');
-                if (b.getAttribute('data-tab') === 'settings') b.classList.add('active');
-            });
-            document.querySelectorAll('.gd-panel').forEach(function (p) {
-                p.classList.add('hidden');
-            });
-            document.getElementById('panel-settings').classList.remove('hidden');
-            loadSettings();
-        });
-    }
 });
