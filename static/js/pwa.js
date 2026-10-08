@@ -1,12 +1,20 @@
+// ⚠️ VERSION TEMPORAIRE — désinscrit le Service Worker pour purger le cache
+
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/static/sw.js', { scope: '/' })
-            .then(function (reg) {
-                console.log('[PWA] Service Worker registered', reg.scope);
-            })
-            .catch(function (err) {
-                console.warn('[PWA] Service Worker registration failed', err);
-            });
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (reg) {
+            reg.unregister();
+            console.log('[PWA] SW unregistered');
+        });
+    });
+}
+
+if ('caches' in window) {
+    caches.keys().then(function (keys) {
+        keys.forEach(function (key) {
+            caches.delete(key);
+            console.log('[PWA] Cache deleted:', key);
+        });
     });
 }
 
