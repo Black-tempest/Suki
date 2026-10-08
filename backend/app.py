@@ -103,7 +103,12 @@ def page_groups():
 
 @app.route("/groups/<int:group_id>", methods=["GET"])
 def page_group_detail(group_id):
-    return render_template("groups.html")
+    return render_template("group_detail.html")
+
+
+@app.route("/groups/join/<code>", methods=["GET"])
+def page_group_join(code):
+    return render_template("group_detail.html")
 
 
 @app.route("/profile", methods=["GET"])
