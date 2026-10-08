@@ -226,3 +226,35 @@ function gdShowSettings() {
 </script>
 <script src="{{ url_for('static', filename='js/group_detail.js') }}?v=100"></script>
 {% endblock %}
+/* ===== THÈMES DE LA DISCUSSION ===== */
+.gd-messages { transition: background 0.3s ease; }
+
+.gd-messages.theme-default {
+    background: linear-gradient(180deg, rgba(124,92,255,0.04) 0%, rgba(0,217,255,0.03) 100%);
+}
+.gd-messages.theme-sunset {
+    background: linear-gradient(180deg, rgba(255,92,138,0.08) 0%, rgba(255,167,38,0.06) 100%);
+}
+.gd-messages.theme-ocean {
+    background: linear-gradient(180deg, rgba(0,217,255,0.08) 0%, rgba(74,108,255,0.06) 100%);
+}
+.gd-messages.theme-forest {
+    background: linear-gradient(180deg, rgba(0,214,143,0.08) 0%, rgba(0,168,107,0.06) 100%);
+}
+.gd-messages.theme-rose {
+    background: linear-gradient(180deg, rgba(255,92,138,0.10) 0%, rgba(255,143,163,0.06) 100%);
+}
+.gd-messages.theme-gold {
+    background: linear-gradient(180deg, rgba(255,224,102,0.08) 0%, rgba(255,183,0,0.06) 100%);
+}
+.gd-messages.theme-night {
+    background: linear-gradient(180deg, #1a1a28 0%, #0a0a14 100%);
+}
+
+/* Bulles "moi" colorées selon le thème */
+.gd-messages.theme-sunset .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #ff5c8a, #ffa726) !important; }
+.gd-messages.theme-ocean .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #00d9ff, #4a6cff) !important; }
+.gd-messages.theme-forest .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #00d68f, #00a86b) !important; }
+.gd-messages.theme-rose .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #ff5c8a, #ff8fa3) !important; }
+.gd-messages.theme-gold .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #ffe066, #ffb700) !important; color: #4a2f00 !important; }
+.gd-messages.theme-night .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #2a2a38, #0f0f18) !important; }
