@@ -628,5 +628,19 @@
 
 {% block scripts %}
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+  window.gdShowMembers = function () {
+    document.querySelector('.gd-menu-wrapper').removeAttribute('open');
+    document.querySelectorAll('.gd-view').forEach(function (v) { v.classList.add('hidden'); });
+    document.getElementById('view-members').classList.remove('hidden');
+    if (window.gdLoadMembers) window.gdLoadMembers();
+  };
+  window.gdShowSettings = function () {
+    document.querySelector('.gd-menu-wrapper').removeAttribute('open');
+    document.querySelectorAll('.gd-view').forEach(function (v) { v.classList.add('hidden'); });
+    document.getElementById('view-settings').classList.remove('hidden');
+    if (window.gdLoadSettings) window.gdLoadSettings();
+  };
+</script>
 <script src="{{ url_for('static', filename='js/group_detail.js') }}?v=99"></script>
 {% endblock %}
