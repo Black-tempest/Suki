@@ -1,217 +1,259 @@
-let currentTab = 'all';
-let currentUser = null;
+let selectedTheme = 'default';
+let selectedAvatarUrl = null;
+let selectedJoinMode = 'open';
 
-function groupHtml(group) {
-    const isPrivate = group.is_private ? '<span class="group-private-badge">🔒 PRIVÉ</span>' : '';
-    const isMember = group.is_member;
-    const myRole = group.my_role;
+function initials(name) {
+    if (!name) return '?';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+}
 
-    let actionBtn = '';
-    if (isMember) {
-        if (myRole === 'owner') {
-            actionBtn = '<button class="btn btn-primary btn-sm" data-action="open">Ouvrir</button>';
-        } else {
-            actionBtn = '<button class="btn btn-outline btn-sm" data-action="open">Ouvrir</button>';
-        }
-    } else {
-        actionBtn = '<button class="btn btn-primary btn-sm" data-action="join">Rejoindre</button>';
+function groupAvatarHtml(group) {
+    if (group.avatar) {
+        return '<div class="group-avatar theme-' + (group.theme || 'default') + '">' +
+            '<img src="' + Sukima.escapeHtml(group.avatar) + '" alt="">' +
+            '</div>';
     }
+    return '<div class="group-avatar theme-' + (group.theme || 'default') + '">' +
+        initials(group.name) +
+        '</div>';
+}
 
-    return `
-        <div class="group-card" data-group-id="${group.id}">
-            <div class="group-cover">
-                <span class="group-cover-icon">👥</span>
-                <div class="group-cover-glow"></div>
-            </div>
-            <div class="group-body">
-                <div class="group-title-row">
-                    <div class="group-name">${Sukima.escapeHtml(group.name)}</div>
-                    ${isPrivate}
-                </div>
-                <div class="group-desc">${Sukima.escapeHtml(group.description || 'Aucune description')}</div>
-                <div class="group-meta">
-                    <span class="group-members">👤 ${group.members_count} membres</span>
-                    ${actionBtn}
-                </div>
-            </div>
-        </div>
-    `;
+function roleBadgeHtml(role) {
+    if (role === 'owner') return '<span class="role-badge owner">👑 Créateur</span>';
+    if (role === 'admin') return '<span class="role-badge admin">⭐ Admin</span>';
+    return '';
+}
+
+function modeBadgeHtml(mode) {
+    if (mode === 'validation') return '<span class="mode-badge">🔒 Validation</span>';
+    return '<span class="mode-badge">🟢 Libre</span>';
+}
+
+function groupRowHtml(group) {
+    return '' +
+        '<div class="group-row" data-group-id="' + group.id + '">' +
+            groupAvatarHtml(group) +
+            '<div class="group-info">' +
+                '<div class="group-name">' +
+                    Sukima.escapeHtml(group.name) +
+                    roleBadgeHtml(group.my_role) +
+                    modeBadgeHtml(group.join_mode) +
+                '</div>' +
+                '<div class="group-desc">' +
+                    Sukima.escapeHtml(group.description || 'Aucune description') +
+                '</div>' +
+                '<div class="group-meta">' +
+                    '<span>👤 ' + group.members_count + ' membre' + (group.members_count > 1 ? 's' : '') + '</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
 }
 
 async function loadGroups() {
     const container = document.getElementById('groups-list');
     if (!container) return;
 
-    const search = document.getElementById('groups-search');
-    const query = search ? search.value.trim() : '';
-
-    let url = '/api/groups?';
-    if (currentTab === 'mine') {
-        url += 'mine=1';
-    } else if (query) {
-        url += 'search=' + encodeURIComponent(query);
-    }
+    container.innerHTML = '<div class="loader">Chargement...</div>';
 
     try {
-        const data = await Sukima.get(url);
+        const data = await Sukima.get('/api/groups');
         if (!data.ok) {
-            container.innerHTML = '<div class="empty-state">❌ Erreur de chargement</div>';
+            container.innerHTML = '<div class="empty-groups"><div class="empty-groups-icon">❌</div><div class="empty-groups-title">Erreur</div></div>';
             return;
         }
-        if (data.groups.length === 0) {
-            container.innerHTML = `
-                <div class="empty-state" style="grid-column:1/-1">
-                    <div class="empty-icon">👥</div>
-                    <div class="empty-title">Aucun groupe</div>
-                    <div class="empty-sub">${currentTab === 'mine' ? 'Rejoins ou crée ton premier groupe !' : 'Sois le premier à créer un groupe !'}</div>
-                </div>
-            `;
+        if (!data.groups || data.groups.length === 0) {
+            container.innerHTML = '' +
+                '<div class="empty-groups">' +
+                    '<div class="empty-groups-icon">👥</div>' +
+                    '<div class="empty-groups-title">Aucun groupe</div>' +
+                    '<div class="empty-groups-sub">Crée ton premier groupe ou demande à un ami de t\'ajouter au sien.</div>' +
+                    '<button class="btn btn-primary" onclick="document.getElementById(\'create-group-btn\').click()">➕ Créer un groupe</button>' +
+                '</div>';
             return;
         }
-        container.innerHTML = data.groups.map(groupHtml).join('');
-        attachGroupHandlers();
+
+        container.innerHTML = data.groups.map(groupRowHtml).join('');
+
+        container.querySelectorAll('.group-row').forEach(function (row) {
+            row.addEventListener('click', function () {
+                const id = row.getAttribute('data-group-id');
+                window.location.href = '/groups/' + id;
+            });
+        });
     } catch (e) {
-        container.innerHTML = '<div class="empty-state">❌ Erreur réseau</div>';
+        container.innerHTML = '<div class="empty-groups"><div class="empty-groups-icon">❌</div><div class="empty-groups-title">Erreur réseau</div></div>';
     }
 }
 
-function attachGroupHandlers() {
-    document.querySelectorAll('.group-card').forEach(function (card) {
-        const groupId = card.getAttribute('data-group-id');
+/* ============================================ */
+/* MODAL CRÉATION                                */
+/* ============================================ */
 
-        const joinBtn = card.querySelector('[data-action="join"]');
-        if (joinBtn) {
-            joinBtn.addEventListener('click', async function (e) {
-                e.stopPropagation();
-                joinBtn.disabled = true;
-                joinBtn.textContent = 'Rejoint...';
-                try {
-                    const res = await Sukima.post('/api/groups/' + groupId + '/join');
-                    if (res.ok) {
-                        showToast('Groupe rejoint ✅', 'success');
-                        loadGroups();
-                    } else {
-                        showToast(res.error || 'Erreur', 'error');
-                        joinBtn.disabled = false;
-                        joinBtn.textContent = 'Rejoindre';
-                    }
-                } catch (e) {
-                    joinBtn.disabled = false;
-                    joinBtn.textContent = 'Rejoindre';
-                }
+function openModal() {
+    document.getElementById('create-group-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+    document.getElementById('create-group-modal').classList.add('hidden');
+    document.body.style.overflow = '';
+    resetForm();
+}
+
+function resetForm() {
+    document.getElementById('group-name').value = '';
+    document.getElementById('group-description').value = '';
+    document.getElementById('create-error').classList.add('hidden');
+
+    selectedTheme = 'default';
+    selectedAvatarUrl = null;
+    selectedJoinMode = 'open';
+
+    const preview = document.getElementById('avatar-preview');
+    preview.innerHTML = '👥';
+
+    document.querySelectorAll('.theme-dot').forEach(function (dot) {
+        dot.classList.toggle('selected', dot.getAttribute('data-theme') === 'default');
+    });
+
+    document.querySelectorAll('.mode-option').forEach(function (opt) {
+        opt.classList.toggle('selected', opt.getAttribute('data-mode') === 'open');
+    });
+}
+
+function initThemePicker() {
+    document.querySelectorAll('.theme-dot').forEach(function (dot) {
+        dot.addEventListener('click', function () {
+            document.querySelectorAll('.theme-dot').forEach(function (d) {
+                d.classList.remove('selected');
             });
-        }
+            dot.classList.add('selected');
+            selectedTheme = dot.getAttribute('data-theme');
 
-        const openBtn = card.querySelector('[data-action="open"]');
-        if (openBtn) {
-            openBtn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                window.location.href = '/groups/' + groupId;
-            });
-        }
-
-        card.addEventListener('click', function () {
-            window.location.href = '/groups/' + groupId;
+            const preview = document.getElementById('avatar-preview');
+            preview.className = 'avatar-preview theme-' + selectedTheme;
         });
     });
 }
 
-function initTabs() {
-    document.querySelectorAll('.groups-tabs .tab-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('.groups-tabs .tab-btn').forEach(function (b) {
-                b.classList.remove('active');
+function initModePicker() {
+    document.querySelectorAll('.mode-option').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+            document.querySelectorAll('.mode-option').forEach(function (o) {
+                o.classList.remove('selected');
             });
-            btn.classList.add('active');
-            currentTab = btn.getAttribute('data-tab');
-            loadGroups();
+            opt.classList.add('selected');
+            selectedJoinMode = opt.getAttribute('data-mode');
         });
     });
 }
 
-function initSearch() {
-    const input = document.getElementById('groups-search');
-    if (!input) return;
-    let t = null;
-    input.addEventListener('input', function () {
-        clearTimeout(t);
-        t = setTimeout(loadGroups, 400);
-    });
-}
+function initAvatarUpload() {
+    const preview = document.getElementById('avatar-preview');
+    const input = document.getElementById('avatar-input');
+    if (!preview || !input) return;
 
-function initCreateModal() {
-    const openBtn = document.getElementById('create-group-btn');
-    const modal = document.getElementById('create-group-modal');
-    const closeBtn = document.getElementById('close-modal');
-    const cancelBtn = document.getElementById('cancel-create');
-    const form = document.getElementById('create-group-form');
-
-    if (!openBtn || !modal) return;
-
-    openBtn.addEventListener('click', function () {
-        modal.classList.remove('hidden');
+    preview.addEventListener('click', function () {
+        input.click();
     });
 
-    function close() {
-        modal.classList.add('hidden');
-    }
+    input.addEventListener('change', async function () {
+        const file = input.files[0];
+        if (!file) return;
 
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    if (cancelBtn) cancelBtn.addEventListener('click', close);
+        if (file.size > 10 * 1024 * 1024) {
+            if (typeof showToast === 'function') showToast('Fichier trop lourd (max 10 MB)', 'error');
+            input.value = '';
+            return;
+        }
 
-    modal.addEventListener('click', function (e) {
-        if (e.target === modal) close();
-    });
+        if (typeof showToast === 'function') showToast('Upload...', 'info');
 
-    if (form) {
-        form.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const name = document.getElementById('group-name').value.trim();
-            const description = document.getElementById('group-description').value.trim();
-            const isPrivate = document.getElementById('group-private').checked;
-            const err = document.getElementById('create-group-error');
-            const submitBtn = document.getElementById('submit-create');
-            const btnText = submitBtn.querySelector('.btn-text');
-
-            err.classList.add('hidden');
-
-            if (!name || name.length < 2) {
-                err.textContent = 'Le nom doit contenir au moins 2 caractères';
-                err.classList.remove('hidden');
+        try {
+            const res = await Sukima.upload(file);
+            if (!res.ok) {
+                if (typeof showToast === 'function') showToast(res.error || 'Erreur upload', 'error');
                 return;
             }
 
-            submitBtn.disabled = true;
-            if (btnText) btnText.textContent = 'Création...';
+            selectedAvatarUrl = res.url;
+            preview.innerHTML = '<img src="' + Sukima.escapeHtml(res.url) + '" alt="">';
+            if (typeof showToast === 'function') showToast('Photo ajoutée ✅', 'success');
+        } catch (e) {
+            if (typeof showToast === 'function') showToast('Erreur réseau', 'error');
+        }
 
-            try {
-                const res = await Sukima.post('/api/groups', {
-                    name: name,
-                    description: description,
-                    is_private: isPrivate
-                });
+        input.value = '';
+    });
+}
 
-                if (res.ok) {
-                    showToast('Groupe créé 🎉', 'success');
-                    form.reset();
-                    close();
-                    currentTab = 'mine';
-                    document.querySelectorAll('.groups-tabs .tab-btn').forEach(function (b) {
-                        b.classList.remove('active');
-                        if (b.getAttribute('data-tab') === 'mine') b.classList.add('active');
-                    });
-                    loadGroups();
-                } else {
-                    err.textContent = res.error || 'Erreur';
-                    err.classList.remove('hidden');
-                }
-            } catch (e) {
-                err.textContent = 'Erreur réseau';
+function initCreateForm() {
+    const form = document.getElementById('submit-create');
+    const nameInput = document.getElementById('group-name');
+    const descInput = document.getElementById('group-description');
+    const err = document.getElementById('create-error');
+
+    if (!form) return;
+
+    form.addEventListener('click', async function () {
+        err.classList.add('hidden');
+
+        const name = nameInput.value.trim();
+        const description = descInput.value.trim();
+
+        if (!name || name.length < 2) {
+            err.textContent = 'Le nom doit faire au moins 2 caractères';
+            err.classList.remove('hidden');
+            return;
+        }
+
+        form.disabled = true;
+        form.textContent = 'Création...';
+
+        try {
+            const res = await Sukima.post('/api/groups', {
+                name: name,
+                description: description,
+                avatar: selectedAvatarUrl,
+                theme: selectedTheme,
+                join_mode: selectedJoinMode
+            });
+
+            if (res.ok) {
+                if (typeof showToast === 'function') showToast('Groupe créé 🎉', 'success');
+                closeModal();
+                setTimeout(function () {
+                    window.location.href = '/groups/' + res.group.id;
+                }, 400);
+            } else {
+                err.textContent = res.error || 'Erreur';
                 err.classList.remove('hidden');
             }
+        } catch (e) {
+            err.textContent = 'Erreur réseau';
+            err.classList.remove('hidden');
+        }
 
-            submitBtn.disabled = false;
-            if (btnText) btnText.textContent = 'Créer';
+        form.disabled = false;
+        form.textContent = 'Créer le groupe';
+    });
+}
+
+function initModalOpeners() {
+    const openBtn = document.getElementById('create-group-btn');
+    const closeBtn = document.getElementById('close-create-modal');
+    const cancelBtn = document.getElementById('cancel-create');
+    const modal = document.getElementById('create-group-modal');
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+    if (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) closeModal();
         });
     }
 }
@@ -222,13 +264,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         return;
     }
 
-    try {
-        const me = await Sukima.get('/api/profile/me');
-        if (me.ok) currentUser = me.profile;
-    } catch (e) {}
-
-    loadGroups();
-    initTabs();
-    initSearch();
-    initCreateModal();
+    await loadGroups();
+    initModalOpeners();
+    initThemePicker();
+    initModePicker();
+    initAvatarUpload();
+    initCreateForm();
 });
