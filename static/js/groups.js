@@ -1,4 +1,3 @@
-alert('groups.js chargé !');
 function gdVBadge(v, size) {
     if (!v) return '';
     return '<span class="suk-verified-inline' + (size ? ' ' + size : '') + '">' +
