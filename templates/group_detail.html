@@ -28,7 +28,14 @@
 .gd-view.hidden { display:none; }
 .gd-sub-header { display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); background:var(--bg-1); flex-shrink:0; }
 .gd-sub-header h2 { font-size:17px; font-weight:800; color:var(--text); margin:0; flex:1; }
-.gd-messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.gd-messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; transition:background 0.3s ease; }
+.gd-messages.theme-default { background:linear-gradient(180deg,rgba(124,92,255,0.04) 0%,rgba(0,217,255,0.03) 100%); }
+.gd-messages.theme-sunset { background:linear-gradient(180deg,rgba(255,92,138,0.08) 0%,rgba(255,167,38,0.06) 100%); }
+.gd-messages.theme-ocean { background:linear-gradient(180deg,rgba(0,217,255,0.08) 0%,rgba(74,108,255,0.06) 100%); }
+.gd-messages.theme-forest { background:linear-gradient(180deg,rgba(0,214,143,0.08) 0%,rgba(0,168,107,0.06) 100%); }
+.gd-messages.theme-rose { background:linear-gradient(180deg,rgba(255,92,138,0.10) 0%,rgba(255,143,163,0.06) 100%); }
+.gd-messages.theme-gold { background:linear-gradient(180deg,rgba(255,224,102,0.08) 0%,rgba(255,183,0,0.06) 100%); }
+.gd-messages.theme-night { background:linear-gradient(180deg,#1a1a28 0%,#0a0a14 100%); }
 .gd-message { display:flex; gap:8px; max-width:80%; align-items:flex-start; }
 .gd-message.me { align-self:flex-end; flex-direction:row-reverse; }
 .gd-msg-avatar { width:32px; height:32px; border-radius:50%; object-fit:cover; flex-shrink:0; margin-top:4px; border:1px solid var(--border); }
@@ -36,6 +43,12 @@
 .gd-msg-author { font-size:12px; font-weight:700; color:var(--primary-2); margin-bottom:3px; padding-left:4px; display:flex; align-items:center; gap:4px; }
 .gd-msg-bubble { padding:10px 14px; border-radius:16px; background:var(--bg-2); border:1px solid var(--border); font-size:14px; word-wrap:break-word; line-height:1.5; color:var(--text); }
 .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,var(--primary),var(--primary-2)); border:none; color:#fff; border-bottom-right-radius:4px; }
+.gd-messages.theme-sunset .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,#ff5c8a,#ffa726) !important; }
+.gd-messages.theme-ocean .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,#00d9ff,#4a6cff) !important; }
+.gd-messages.theme-forest .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,#00d68f,#00a86b) !important; }
+.gd-messages.theme-rose .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,#ff5c8a,#ff8fa3) !important; }
+.gd-messages.theme-gold .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,#ffe066,#ffb700) !important; color:#4a2f00 !important; }
+.gd-messages.theme-night .gd-message.me .gd-msg-bubble { background:linear-gradient(135deg,#2a2a38,#0f0f18) !important; }
 .gd-msg-time { font-size:10px; color:var(--text-4); margin-top:3px; padding-left:6px; }
 .gd-message.me .gd-msg-time { text-align:right; padding-right:6px; padding-left:0; }
 .gd-form { display:flex; gap:10px; padding:12px 16px; border-top:1px solid var(--border); background:var(--bg-1); flex-shrink:0; }
@@ -74,12 +87,10 @@
 .theme-night { background:linear-gradient(135deg,#2a2a38,#0f0f18); }
 .gd-invite-code { display:flex; align-items:center; gap:8px; padding:10px 12px; background:var(--bg-2); border:1px solid var(--border); border-radius:10px; margin-top:8px; font-family:monospace; font-size:13px; color:var(--text); overflow:hidden; }
 .gd-invite-code input { flex:1; background:none; border:none; color:inherit; font-family:inherit; font-size:inherit; outline:none; min-width:0; }
-.gd-request-row { display:flex; align-items:center; gap:12px; padding:12px; background:var(--bg-1); border:1px solid var(--border); border-radius:12px; margin-bottom:8px; }
 .gd-empty { text-align:center; padding:50px 20px; color:var(--text-3); }
 .gd-empty-icon { font-size:54px; margin-bottom:12px; opacity:0.5; }
 .gd-empty-title { font-size:16px; font-weight:700; color:var(--text-2); margin-bottom:6px; }
-              </style>
-              
+</style>
 <div class="gd-layout">
     <header class="gd-header">
         <button class="gd-back" onclick="window.location.href='/groups'">←</button>
@@ -103,7 +114,7 @@
 
     <div class="gd-content">
         <div class="gd-view" id="view-chat">
-            <div class="gd-messages" id="gd-messages">
+            <div class="gd-messages theme-default" id="gd-messages">
                 <div class="gd-empty"><div class="gd-empty-icon">💬</div><div class="gd-empty-title">Chargement...</div></div>
             </div>
             <form class="gd-form" id="gd-form">
@@ -145,6 +156,30 @@ var gdSelectedTheme = 'default';
 
 function gdInit() {
     if (!Sukima.isLoggedIn()) { window.location.href = '/login'; return; }
+
+    var joinMatch = window.location.pathname.match(/^\/groups\/join\/(.+)$/);
+    if (joinMatch) {
+        var code = joinMatch[1];
+        Sukima.post('/api/groups/join/' + code).then(function(res) {
+            if (res.ok && res.group_id) {
+                if (res.pending) {
+                    showToast('Demande envoyée, en attente de validation', 'info');
+                    setTimeout(function(){ window.location.href = '/groups'; }, 1500);
+                } else {
+                    showToast('Tu as rejoint le groupe !', 'success');
+                    window.location.href = '/groups/' + res.group_id;
+                }
+            } else {
+                showToast(res.error || 'Lien invalide', 'error');
+                setTimeout(function(){ window.location.href = '/groups'; }, 1500);
+            }
+        }).catch(function() {
+            showToast('Erreur réseau', 'error');
+            setTimeout(function(){ window.location.href = '/groups'; }, 1500);
+        });
+        return;
+    }
+
     var m = window.location.pathname.match(/^\/groups\/(\d+)/);
     if (!m) { window.location.href = '/groups'; return; }
     gdGroupId = parseInt(m[1]);
@@ -168,13 +203,6 @@ function gdInitials(name) {
     return (p[0].charAt(0) + p[1].charAt(0)).toUpperCase();
 }
 
-function gdVBadge(v, size) {
-    if (!v) return '';
-    return '<span class="suk-verified-inline' + (size ? ' ' + size : '') + '">' +
-        '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
-        '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/></svg></span>';
-}
-
 function gdRenderHeader() {
     var a = document.getElementById('gd-avatar');
     var n = document.getElementById('gd-name');
@@ -183,10 +211,11 @@ function gdRenderHeader() {
         a.className = 'gd-avatar theme-' + (gdGroupData.theme || 'default');
         if (gdGroupData.avatar) {
             a.innerHTML = '<img src="' + Sukima.escapeHtml(gdGroupData.avatar) + '" alt="">';
-            if (gdIsAdmin()) a.innerHTML += '<div class="gd-avatar-cam">📷</div>';
+            if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">📷</div>';
         } else {
-            a.innerHTML = gdInitials(gdGroupData.name);
-            if (gdIsAdmin()) a.innerHTML += '<div class="gd-avatar-cam">📷</div>';
+            var inner = gdInitials(gdGroupData.name);
+            if (gdIsAdminFallback()) inner += '<div class="gd-avatar-cam">📷</div>';
+            a.innerHTML = inner;
         }
     }
     if (n) n.textContent = gdGroupData.name;
@@ -197,8 +226,19 @@ function gdRenderHeader() {
     }
 }
 
-function gdIsAdmin() { return gdGroupData && (gdGroupData.my_role === 'owner' || gdGroupData.my_role === 'admin'); }
-function gdIsOwner() { return gdGroupData && gdGroupData.my_role === 'owner'; }
+function gdIsAdminFallback() {
+    if (!gdGroupData) return false;
+    if (gdGroupData.my_role === 'owner' || gdGroupData.my_role === 'admin') return true;
+    if (gdGroupData.owner_id && Sukima.user && gdGroupData.owner_id === Sukima.user.id) return true;
+    return false;
+}
+
+function gdIsOwnerFallback() {
+    if (!gdGroupData) return false;
+    if (gdGroupData.my_role === 'owner') return true;
+    if (gdGroupData.owner_id && Sukima.user && gdGroupData.owner_id === Sukima.user.id) return true;
+    return false;
+}
 
 function gdBackToChat() {
     document.querySelectorAll('.gd-view').forEach(function(v){ v.classList.add('hidden'); });
@@ -214,47 +254,15 @@ function gdShowMembers() {
     gdCloseMenu();
     document.querySelectorAll('.gd-view').forEach(function(v){ v.classList.add('hidden'); });
     document.getElementById('view-members').classList.remove('hidden');
-    gdLoadMembers();
+    if (window.gdLoadMembers) window.gdLoadMembers();
 }
 
 function gdShowSettings() {
     gdCloseMenu();
     document.querySelectorAll('.gd-view').forEach(function(v){ v.classList.add('hidden'); });
     document.getElementById('view-settings').classList.remove('hidden');
-    gdLoadSettings();
+    if (window.gdLoadSettings) window.gdLoadSettings();
 }
 </script>
-<script src="{{ url_for('static', filename='js/group_detail.js') }}?v=100"></script>
+<script src="{{ url_for('static', filename='js/group_detail.js') }}?v=101"></script>
 {% endblock %}
-/* ===== THÈMES DE LA DISCUSSION ===== */
-.gd-messages { transition: background 0.3s ease; }
-
-.gd-messages.theme-default {
-    background: linear-gradient(180deg, rgba(124,92,255,0.04) 0%, rgba(0,217,255,0.03) 100%);
-}
-.gd-messages.theme-sunset {
-    background: linear-gradient(180deg, rgba(255,92,138,0.08) 0%, rgba(255,167,38,0.06) 100%);
-}
-.gd-messages.theme-ocean {
-    background: linear-gradient(180deg, rgba(0,217,255,0.08) 0%, rgba(74,108,255,0.06) 100%);
-}
-.gd-messages.theme-forest {
-    background: linear-gradient(180deg, rgba(0,214,143,0.08) 0%, rgba(0,168,107,0.06) 100%);
-}
-.gd-messages.theme-rose {
-    background: linear-gradient(180deg, rgba(255,92,138,0.10) 0%, rgba(255,143,163,0.06) 100%);
-}
-.gd-messages.theme-gold {
-    background: linear-gradient(180deg, rgba(255,224,102,0.08) 0%, rgba(255,183,0,0.06) 100%);
-}
-.gd-messages.theme-night {
-    background: linear-gradient(180deg, #1a1a28 0%, #0a0a14 100%);
-}
-
-/* Bulles "moi" colorées selon le thème */
-.gd-messages.theme-sunset .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #ff5c8a, #ffa726) !important; }
-.gd-messages.theme-ocean .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #00d9ff, #4a6cff) !important; }
-.gd-messages.theme-forest .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #00d68f, #00a86b) !important; }
-.gd-messages.theme-rose .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #ff5c8a, #ff8fa3) !important; }
-.gd-messages.theme-gold .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #ffe066, #ffb700) !important; color: #4a2f00 !important; }
-.gd-messages.theme-night .gd-message.me .gd-msg-bubble { background: linear-gradient(135deg, #2a2a38, #0f0f18) !important; }
