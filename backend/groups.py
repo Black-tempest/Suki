@@ -1,7 +1,7 @@
 import secrets
 from flask import Blueprint, request, jsonify
 from database import (
-    execute, fetch_one, fetch_all, get_user_by_id,
+    execute, execute_last_id, fetch_one, fetch_all, get_user_by_id,
     get_group_by_id, get_group_by_invite_code, update_group,
     is_group_member, is_group_admin, add_group_member,
     remove_group_member, get_group_members, count_group_members,
@@ -106,12 +106,17 @@ def route_create_group():
 
         invite_code = secrets.token_urlsafe(12)
 
-        cur = execute("""
+        group_id = execute_last_id("""
             INSERT INTO groups_table (name, description, owner_id, is_private, avatar, theme, join_mode, invite_code, created_at)
             VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)
         """, (name, description, user["id"], avatar, theme, join_mode, invite_code, now_ms()))
 
-        group_id = cur.lastrowid
+        if not group_id:
+            group = fetch_one("SELECT * FROM groups_table WHERE owner_id = ? ORDER BY created_at DESC LIMIT 1", (user["id"],))
+            group_id = group["id"] if group else None
+
+        if not group_id:
+            return jsonify({"ok": False, "error": "Impossible de créer le groupe"}), 500
 
         execute("""
             INSERT INTO group_members (group_id, user_id, role, joined_at)
@@ -120,7 +125,7 @@ def route_create_group():
 
         group = get_group_by_id(group_id)
 
-        log("Group created: " + name + " by " + user["username"])
+        log("Group created: " + name + " (id=" + str(group_id) + ") by " + user["username"])
         return jsonify({"ok": True, "group": enrich_group(group, user["id"])})
     except Exception as e:
         log("Create group error: " + str(e))
@@ -223,6 +228,7 @@ def route_leave_group(group_id):
 
     remove_group_member(group_id, user["id"])
     return jsonify({"ok": True})
+
 
 
 @groups_bp.route("/api/groups/<int:group_id>/members", methods=["GET"])
@@ -519,12 +525,14 @@ def route_send_group_message(group_id):
         if not content:
             return jsonify({"ok": False, "error": "Contenu vide"}), 400
 
-        group_id = execute_last_id("""
-    INSERT INTO groups_table (name, description, owner_id, is_private, avatar, theme, join_mode, invite_code, created_at)
-    VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)
-""", (name, description, user["id"], avatar, theme, join_mode, invite_code, now_ms()))
+        msg_id = execute_last_id("""
+            INSERT INTO group_messages (group_id, user_id, content, created_at)
+            VALUES (?, ?, ?, ?)
+        """, (group_id, user["id"], content, now_ms()))
+
         msg = fetch_one("SELECT * FROM group_messages WHERE id = ?", (msg_id,))
-        msg["sender"] = public_user(user)
+        if msg:
+            msg["sender"] = public_user(user)
 
         return jsonify({"ok": True, "message": msg})
     except Exception as e:
