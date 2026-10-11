@@ -98,7 +98,24 @@
 
         <div id="toast-container"></div>
     </div>
-
+<script>
+window.addEventListener('error', function(e) {
+  var msg = '❌ ' + (e.message || 'Erreur') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');
+  var div = document.createElement('div');
+  div.style.cssText = 'position:fixed;bottom:80px;left:10px;right:10px;background:#ff4d6d;color:#fff;padding:12px;border-radius:8px;font-size:12px;z-index:99999;font-family:monospace;word-break:break-all;max-height:200px;overflow:auto;';
+  div.textContent = msg;
+  document.body.appendChild(div);
+  setTimeout(function(){ div.remove(); }, 8000);
+});
+window.addEventListener('unhandledrejection', function(e) {
+  var msg = '❌ Promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason);
+  var div = document.createElement('div');
+  div.style.cssText = 'position:fixed;bottom:80px;left:10px;right:10px;background:#ffa726;color:#000;padding:12px;border-radius:8px;font-size:12px;z-index:99999;font-family:monospace;word-break:break-all;max-height:200px;overflow:auto;';
+  div.textContent = msg;
+  document.body.appendChild(div);
+  setTimeout(function(){ div.remove(); }, 8000);
+});
+</script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
     <script src="{{ url_for('static', filename='js/permissions.js') }}"></script>
