@@ -519,12 +519,10 @@ def route_send_group_message(group_id):
         if not content:
             return jsonify({"ok": False, "error": "Contenu vide"}), 400
 
-        cur = execute("""
-            INSERT INTO group_messages (group_id, user_id, content, created_at)
-            VALUES (?, ?, ?, ?)
-        """, (group_id, user["id"], content, now_ms()))
-
-        msg_id = cur.lastrowid
+        group_id = execute_last_id("""
+    INSERT INTO groups_table (name, description, owner_id, is_private, avatar, theme, join_mode, invite_code, created_at)
+    VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)
+""", (name, description, user["id"], avatar, theme, join_mode, invite_code, now_ms()))
         msg = fetch_one("SELECT * FROM group_messages WHERE id = ?", (msg_id,))
         msg["sender"] = public_user(user)
 
