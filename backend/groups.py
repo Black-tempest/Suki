@@ -47,10 +47,6 @@ def enrich_group(group, current_uid=None):
     return g
 
 
-# ============================================================
-# LISTE — uniquement mes groupes
-# ============================================================
-
 @groups_bp.route("/api/groups", methods=["GET"])
 def route_list_groups():
     user = get_current_user()
@@ -68,10 +64,6 @@ def route_list_groups():
     return jsonify({"ok": True, "groups": result})
 
 
-# ============================================================
-# DÉTAIL
-# ============================================================
-
 @groups_bp.route("/api/groups/<int:group_id>", methods=["GET"])
 def route_get_group(group_id):
     user = get_current_user()
@@ -88,10 +80,6 @@ def route_get_group(group_id):
 
     return jsonify({"ok": True, "group": enrich_group(group, user["id"])})
 
-
-# ============================================================
-# CRÉATION
-# ============================================================
 
 @groups_bp.route("/api/groups", methods=["POST"])
 def route_create_group():
@@ -139,10 +127,6 @@ def route_create_group():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
-# ============================================================
-# MODIFIER (admin/owner)
-# ============================================================
-
 @groups_bp.route("/api/groups/<int:group_id>", methods=["PUT"])
 def route_update_group(group_id):
     user = get_current_user()
@@ -169,7 +153,8 @@ def route_update_group(group_id):
             fields["description"] = clean_text(data["description"], 500)
 
         if "avatar" in data:
-            fields["avatar"] = str(data["avatar"]).strip()[:500] or None
+            av = str(data["avatar"]).strip()[:500]
+            fields["avatar"] = av if av else None
 
         if "theme" in data:
             theme = str(data["theme"]).strip().lower()
@@ -191,9 +176,23 @@ def route_update_group(group_id):
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
-# ============================================================
-# SUPPRIMER (owner)
-# ============================================================
+@groups_bp.route("/api/groups/<int:group_id>", methods=["DELETE"])
+def route_delete_group(group_id):
+    user = get_current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Not authenticated"}), 401
+
+    group = get_group_by_id(group_id)
+    if not group:
+        return jsonify({"ok": False, "error": "Group not found"}), 404
+
+    if group["owner_id"] != user["id"]:
+        return jsonify({"ok": False, "error": "Seul le créateur peut supprimer"}), 403
+
+    execute("DELETE FROM groups_table WHERE id = ?", (group_id,))
+    log("Group deleted: " + str(group_id))
+    return jsonify({"ok": True})
+
 
 @groups_bp.route("/api/groups/<int:group_id>/leave", methods=["POST"])
 def route_leave_group(group_id):
@@ -225,31 +224,6 @@ def route_leave_group(group_id):
     remove_group_member(group_id, user["id"])
     return jsonify({"ok": True})
 
-
-# ============================================================
-# QUITTER
-# ============================================================
-
-@groups_bp.route("/api/groups/<int:group_id>/leave", methods=["POST"])
-def route_leave_group(group_id):
-    user = get_current_user()
-    if not user:
-        return jsonify({"ok": False, "error": "Not authenticated"}), 401
-
-    group = get_group_by_id(group_id)
-    if not group:
-        return jsonify({"ok": False, "error": "Group not found"}), 404
-
-    if group["owner_id"] == user["id"]:
-        return jsonify({"ok": False, "error": "Le créateur ne peut pas quitter. Supprime le groupe."}), 400
-
-    remove_group_member(group_id, user["id"])
-    return jsonify({"ok": True})
-
-
-# ============================================================
-# MEMBRES
-# ============================================================
 
 @groups_bp.route("/api/groups/<int:group_id>/members", methods=["GET"])
 def route_group_members(group_id):
@@ -347,10 +321,6 @@ def route_remove_member(group_id, target_id):
     return jsonify({"ok": True})
 
 
-# ============================================================
-# PROMOUVOIR / RÉTROGRADER (owner uniquement)
-# ============================================================
-
 @groups_bp.route("/api/groups/<int:group_id>/promote/<int:target_id>", methods=["POST"])
 def route_promote(group_id, target_id):
     user = get_current_user()
@@ -396,10 +366,6 @@ def route_demote(group_id, target_id):
     )
     return jsonify({"ok": True})
 
-
-# ============================================================
-# DEMANDES D'ADHÉSION
-# ============================================================
 
 @groups_bp.route("/api/groups/<int:group_id>/requests", methods=["GET"])
 def route_list_requests(group_id):
@@ -461,10 +427,6 @@ def route_reject_request(group_id, request_id):
     return jsonify({"ok": True})
 
 
-# ============================================================
-# LIEN D'INVITATION
-# ============================================================
-
 @groups_bp.route("/api/groups/<int:group_id>/invite-code", methods=["POST"])
 def route_regenerate_invite_code(group_id):
     user = get_current_user()
@@ -506,10 +468,6 @@ def route_join_by_code(code):
     create_group_join_request(group["id"], user["id"], invited_by=None)
     return jsonify({"ok": True, "group_id": group["id"], "pending": True})
 
-
-# ============================================================
-# MESSAGES
-# ============================================================
 
 @groups_bp.route("/api/groups/<int:group_id>/messages", methods=["GET"])
 def route_group_messages(group_id):
