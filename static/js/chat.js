@@ -61,6 +61,26 @@ function groupChatAvatarHtml(group) {
             '<img src="' + Sukima.escapeHtml(group.avatar) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">' +
             '</div>';
     }
+
+    const VALID = ['default', 'sunset', 'ocean', 'forest', 'rose', 'gold', 'night'];
+    let theme = (group.theme || '').trim().toLowerCase();
+    if (VALID.indexOf(theme) === -1) theme = 'default';
+
+    const colors = {
+        default: 'linear-gradient(135deg,#7c5cff,#00d9ff)',
+        sunset:  'linear-gradient(135deg,#ff5c8a,#ffa726)',
+        ocean:   'linear-gradient(135deg,#00d9ff,#4a6cff)',
+        forest:  'linear-gradient(135deg,#00d68f,#00a86b)',
+        rose:    'linear-gradient(135deg,#ff5c8a,#ff8fa3)',
+        gold:    'linear-gradient(135deg,#ffe066,#ffb700)',
+        night:   'linear-gradient(135deg,#2a2a38,#0f0f18)'
+    };
+
+    let initial = (group.name || '?').trim().charAt(0).toUpperCase();
+    if (!initial) initial = '?';
+
+    return '<div class="conversation-avatar-group" style="background:' + colors[theme] + ';width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;flex-shrink:0;">' + initial + '</div>';
+}
     const themeClass = 'thm-' + (group.theme || 'default');
     const initial = (group.name || '?').charAt(0).toUpperCase();
     return '<div class="conversation-avatar-group ' + themeClass + '">' + initial + '</div>';
