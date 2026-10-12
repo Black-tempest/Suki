@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/light-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/icons.css') }}">
 </head>
 <body>
     <div id="app">
@@ -43,13 +44,19 @@
                 </a>
             </div>
             <div class="topbar-right">
-                <button id="nav-install-btn" class="icon-btn hidden" title="Installer Sukima">📲</button>
-                <button id="nav-search-btn" class="icon-btn" title="Rechercher">🔍</button>
+                <button id="nav-install-btn" class="icon-btn hidden" title="Installer Sukima">
+                    <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8 V15"/><path d="M9 12 L12 15 L15 12"/></svg>
+                </button>
+                <button id="nav-search-btn" class="icon-btn" title="Rechercher">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20 L16.5 16.5"/></svg>
+                </button>
                 <button id="notif-btn" class="icon-btn" title="Notifications">
-                    🔔
+                    <svg viewBox="0 0 24 24"><path d="M6 10 a6 6 0 0 1 12 0 v4 l2 3 H4 l2 -3 Z"/><path d="M10 19 a2 2 0 0 0 4 0"/></svg>
                     <span id="notif-badge" class="badge hidden">0</span>
                 </button>
-                <a href="/settings" class="icon-btn" title="Paramètres" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">⚙️</a>
+                <a href="/settings" class="icon-btn" title="Paramètres" style="text-decoration:none;">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                </a>
                 <a href="/profile" class="nav-avatar" id="nav-avatar-link" title="Mon profil">
                     <img id="nav-avatar" src="" alt="">
                 </a>
@@ -58,24 +65,34 @@
 
         <nav class="bottomnav hidden" id="bottom-nav">
             <a href="/feed" class="bottomnav-link">
-                <span class="bottomnav-icon">🏠</span>
+                <span class="bottomnav-icon">
+                    <svg viewBox="0 0 24 24"><path d="M3 10.5 L12 3 L21 10.5 V20 a1 1 0 0 1 -1 1 H4 a1 1 0 0 1 -1 -1 Z"/><path d="M9 21 V13 H15 V21"/></svg>
+                </span>
                 <span class="bottomnav-label">Accueil</span>
             </a>
             <a href="/posts" class="bottomnav-link">
-                <span class="bottomnav-icon">📝</span>
+                <span class="bottomnav-icon">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8 H16"/><path d="M8 12 H16"/><path d="M8 16 H13"/></svg>
+                </span>
                 <span class="bottomnav-label">Posts</span>
             </a>
             <a href="/videos" class="bottomnav-link">
-                <span class="bottomnav-icon">🎬</span>
+                <span class="bottomnav-icon">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5 L15 12 L10 14.5 Z" fill="currentColor" stroke="none"/></svg>
+                </span>
                 <span class="bottomnav-label">Vidéos</span>
             </a>
             <a href="/chat" class="bottomnav-link">
-                <span class="bottomnav-icon">💬</span>
+                <span class="bottomnav-icon">
+                    <svg viewBox="0 0 24 24"><path d="M21 12 a8 8 0 0 1 -8 8 H7 l-4 3 V12 a8 8 0 0 1 8 -8 h2 a8 8 0 0 1 8 8 Z"/></svg>
+                </span>
                 <span class="bottomnav-label">Messages</span>
                 <span id="unread-badge" class="badge hidden">0</span>
             </a>
             <a href="/groups" class="bottomnav-link">
-                <span class="bottomnav-icon">👥</span>
+                <span class="bottomnav-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20 c0 -3.5 3 -6 6.5 -6 s6.5 2.5 6.5 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 14 c2.5 0 5.5 1.5 5.5 5"/></svg>
+                </span>
                 <span class="bottomnav-label">Groupes</span>
             </a>
         </nav>
@@ -88,7 +105,9 @@
                     placeholder="Rechercher un utilisateur..."
                     autocomplete="off"
                 >
-                <button id="nav-search-close" class="icon-btn">✕</button>
+                <button id="nav-search-close" class="icon-btn">
+                    <svg viewBox="0 0 24 24"><path d="M6 6 L18 18"/><path d="M18 6 L6 18"/></svg>
+                </button>
             </div>
             <div id="nav-search-results" class="nav-search-results"></div>
         </div>
@@ -98,7 +117,9 @@
                 <div style="padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;">
                     <h3 style="margin:0;font-size:17px;flex:1;color:var(--text);">🔔 Notifications</h3>
                     <button id="notif-mark-all" style="background:transparent;border:none;color:#7c5cff;font-size:13px;cursor:pointer;font-weight:600;">Tout lire</button>
-                    <button id="notif-close" class="icon-btn" style="background:transparent;border:none;color:var(--text);font-size:20px;cursor:pointer;">✕</button>
+                    <button id="notif-close" class="icon-btn" style="background:transparent;border:none;color:var(--text);">
+                        <svg viewBox="0 0 24 24"><path d="M6 6 L18 18"/><path d="M18 6 L6 18"/></svg>
+                    </button>
                 </div>
                 <div id="notif-list" style="flex:1;overflow-y:auto;color:var(--text);"></div>
             </div>
@@ -116,4 +137,4 @@
     <script src="{{ url_for('static', filename='js/permissions.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
-                </html>
+                                                 </html>
