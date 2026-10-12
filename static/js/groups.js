@@ -62,7 +62,8 @@ async function loadGroups() {
 
     try {
         const data = await Sukima.get('/api/groups');
-        if (!data.ok) {
+alert('6. API a répondu: ' + JSON.stringify(data).substring(0, 400));
+if (!data.ok) {
             container.innerHTML = '<div class="empty-groups"><div class="empty-groups-icon">❌</div><div class="empty-groups-title">Erreur</div></div>';
             return;
         }
