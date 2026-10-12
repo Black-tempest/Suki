@@ -57,11 +57,11 @@ function conversationHtml(conv) {
 
 function groupChatAvatarHtml(group) {
     if (group.avatar) {
-        return '<div class="conversation-avatar-group" style="overflow:hidden;padding:0;">' +
+        return '<div class="conversation-avatar-group" style="overflow:hidden;padding:0;background:none;">' +
             '<img src="' + Sukima.escapeHtml(group.avatar) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">' +
             '</div>';
     }
-    const themeClass = 'theme-' + (group.theme || 'default');
+    const themeClass = 'thm-' + (group.theme || 'default');
     const initial = (group.name || '?').charAt(0).toUpperCase();
     return '<div class="conversation-avatar-group ' + themeClass + '">' + initial + '</div>';
 }
@@ -79,6 +79,7 @@ function groupChatHtml(group) {
         </div>
     `;
 }
+
 async function loadConversations() {
     const container = document.getElementById('conversations-list');
     if (!container) return;
@@ -190,8 +191,7 @@ async function openPrivateChat(userId) {
 
 async function openGroupChat(groupId) {
     window.location.href = '/groups/' + groupId;
-}
-
+        }
 
 
 function appendMessage(msg) {
