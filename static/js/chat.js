@@ -81,10 +81,6 @@ function groupChatAvatarHtml(group) {
 
     return '<div class="conversation-avatar-group" style="background:' + colors[theme] + ';width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;flex-shrink:0;">' + initial + '</div>';
 }
-    const themeClass = 'thm-' + (group.theme || 'default');
-    const initial = (group.name || '?').charAt(0).toUpperCase();
-    return '<div class="conversation-avatar-group ' + themeClass + '">' + initial + '</div>';
-}
 
 function groupChatHtml(group) {
     const active = currentGroupId && currentGroupId === group.id ? 'active' : '';
@@ -211,7 +207,7 @@ async function openPrivateChat(userId) {
 
 async function openGroupChat(groupId) {
     window.location.href = '/groups/' + groupId;
-        }
+                                           }
 
 
 function appendMessage(msg) {
@@ -403,7 +399,9 @@ function initSearch() {
 
 function initTabs() {
     document.querySelectorAll('.chat-tab').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
             document.querySelectorAll('.chat-tab').forEach(function (b) {
                 b.classList.remove('active');
             });
@@ -455,6 +453,16 @@ async function loadChatStories() {
     const container = document.getElementById('chat-stories');
     if (!container) return;
 
+    const avatar = document.getElementById('chat-story-add-avatar');
+    if (avatar) {
+        try {
+            const me = await Sukima.get('/api/profile/me');
+            if (me.ok && me.profile) {
+                avatar.src = Sukima.avatarUrl(me.profile);
+            }
+        } catch (e) {}
+    }
+
     try {
         const data = await Sukima.get('/api/stories');
         if (!data.ok) return;
@@ -482,11 +490,6 @@ async function loadChatStories() {
             `;
             container.appendChild(div);
         });
-
-        const avatar = document.getElementById('chat-story-add-avatar');
-        if (avatar && Sukima.user) {
-            avatar.src = Sukima.avatarUrl(Sukima.user);
-        }
     } catch (e) {}
 }
 
