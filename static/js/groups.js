@@ -79,6 +79,7 @@ if (!data.ok) {
         }
 
         container.innerHTML = data.groups.map(groupRowHtml).join('');
+alert('7. Rendu fait. Container contient maintenant: ' + container.innerHTML.substring(0, 250));
 
         container.querySelectorAll('.group-row').forEach(function (row) {
             row.addEventListener('click', function () {
