@@ -3,20 +3,109 @@
 {% block title %}Publications — Sukima{% endblock %}
 
 {% block content %}
+<style>
+.posts-layout {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 100px;
+}
+
+.posts-header {
+    margin-bottom: 20px;
+}
+
+.posts-header h1 {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    color: var(--text);
+    margin: 6px 0 4px;
+}
+
+.posts-header p {
+    font-size: 13.5px;
+    color: var(--text-3);
+    margin: 0;
+}
+
+.posts-toolbar {
+    margin-bottom: 20px;
+}
+
+.posts-tabs {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+}
+
+.tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 100px;
+    background: transparent;
+    border: none;
+    color: var(--text-3);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+}
+
+.tab-btn:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+}
+
+.tab-btn.active {
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    color: #fff;
+    box-shadow: 0 4px 12px var(--primary-glow);
+}
+
+.tab-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.posts-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+</style>
+
 <div class="posts-layout">
     <header class="posts-header">
-        <div class="posts-header-left">
-            <div class="section-badge">Découvrir</div>
-            <h1>Publications</h1>
-            <p>Toutes les publications de la communauté Sukima</p>
-        </div>
+        <div class="section-badge">Découvrir</div>
+        <h1>Publications</h1>
+        <p>Toutes les publications de la communauté Sukima</p>
     </header>
 
     <div class="posts-toolbar">
         <div class="posts-tabs">
-            <button class="tab-btn active" data-filter="all">🌍 Toutes</button>
-            <button class="tab-btn" data-filter="image">🖼️ Photos</button>
-            <button class="tab-btn" data-filter="video">🎬 Vidéos</button>
+            <button class="tab-btn active" data-filter="all">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12 H21"/><path d="M12 3 a14 14 0 0 1 0 18 a14 14 0 0 1 0 -18 Z"/></svg>
+                <span>Toutes</span>
+            </button>
+            <button class="tab-btn" data-filter="image">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17 L9 12 L14 16 L18 13 L21 16"/></svg>
+                <span>Photos</span>
+            </button>
+            <button class="tab-btn" data-filter="video">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5 L15 12 L10 14.5 Z" fill="currentColor" stroke="none"/></svg>
+                <span>Vidéos</span>
+            </button>
         </div>
     </div>
 
