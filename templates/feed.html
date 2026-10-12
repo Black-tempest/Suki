@@ -3,7 +3,416 @@
 {% block title %}Accueil — Sukima{% endblock %}
 
 {% block content %}
-<div class="feed-layout">
+<style>
+.feed-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr 300px;
+    gap: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px 16px 100px;
+}
+
+.feed-sidebar-left,
+.feed-sidebar-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: sticky;
+    top: 80px;
+    height: fit-content;
+}
+
+.sidebar-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+}
+
+.profile-card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.profile-card-info { min-width: 0; flex: 1; }
+.profile-card-name { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-card-username { font-size: 12.5px; color: var(--text-3); }
+
+.profile-card-stats {
+    display: flex;
+    justify-content: space-around;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+}
+
+.pstat { text-align: center; }
+.pstat strong { display: block; font-size: 17px; font-weight: 800; color: var(--text); }
+.pstat span { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+
+.sidebar-menu {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s;
+}
+
+.sidebar-link:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.sidebar-link.active {
+    background: var(--primary-dim);
+    color: var(--primary-2);
+}
+
+.sidebar-link svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.feed-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+/* ===== STORIES ===== */
+.stories-bar {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 4px 2px 8px;
+    scrollbar-width: none;
+}
+
+.stories-bar::-webkit-scrollbar { display: none; }
+
+.story-item {
+    flex-shrink: 0;
+    width: 72px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.story-item:hover { transform: translateY(-2px); }
+
+.story-ring {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    padding: 2.5px;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    margin: 0 auto 6px;
+    position: relative;
+}
+
+.story-ring-add { background: var(--border-light); }
+
+.story-thumb {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-2);
+    border: 2px solid var(--bg-1);
+    position: relative;
+}
+
+.story-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.story-add-plus {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2.5px solid var(--bg-1);
+}
+
+.story-name {
+    font-size: 11px;
+    color: var(--text-3);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ===== COMPOSER ===== */
+.composer {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+}
+
+.composer-top {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.composer-input {
+    flex: 1;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 15px;
+    color: var(--text);
+    font-family: inherit;
+    resize: none;
+    outline: none;
+    min-height: 48px;
+    max-height: 200px;
+}
+
+.composer-input:focus { border-color: var(--primary); }
+.composer-input::placeholder { color: var(--text-4); }
+
+.composer-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    gap: 10px;
+}
+
+.composer-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+}
+
+.composer-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+
+.composer-tool:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+    border-color: var(--primary);
+}
+
+.composer-tool svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.composer-tool-label {
+    display: inline;
+}
+
+.composer-count {
+    font-size: 12px;
+    color: var(--text-4);
+    font-weight: 600;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.media-preview {
+    position: relative;
+    margin-top: 12px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg-2);
+}
+
+.media-preview-img,
+.media-preview-video {
+    width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    display: block;
+}
+
+.media-preview-remove {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+.upload-progress {
+    margin-top: 12px;
+    height: 6px;
+    background: var(--bg-2);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+}
+
+.upload-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #7c5cff, #00d9ff);
+    width: 0;
+    transition: width 0.3s;
+}
+
+.upload-progress-text {
+    position: absolute;
+    right: 0;
+    top: -18px;
+    font-size: 11px;
+    color: var(--text-3);
+    font-weight: 600;
+}
+
+/* ===== FEED TABS ===== */
+.feed-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.feed-tab {
+    flex: 1;
+    padding: 10px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--text-3);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+}
+
+.feed-tab.active {
+    background: var(--bg-2);
+    color: var(--text);
+}
+
+.feed-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* ===== SUGGESTIONS ===== */
+.suggestions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mini-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.mini-stat {
+    text-align: center;
+    padding: 12px;
+    background: var(--bg-2);
+    border-radius: 10px;
+}
+
+.mini-stat-value {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary-2);
+    margin-bottom: 2px;
+}
+
+.mini-stat-label {
+    font-size: 11px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+    .feed-layout { grid-template-columns: 240px 1fr; }
+    .feed-sidebar-right { display: none; }
+}
+
+@media (max-width: 800px) {
+    .feed-layout { grid-template-columns: 1fr; padding: 14px 12px 90px; }
+    .feed-sidebar-left { display: none; }
+    .composer-tool-label { display: none; }
+    .composer-count { font-size: 11px; }
+}
+    </style>
+    <div class="feed-layout">
     <aside class="feed-sidebar-left">
         <div class="sidebar-card profile-card">
             <div class="profile-card-top">
@@ -14,29 +423,38 @@
                 </div>
             </div>
             <div class="profile-card-stats">
-                <div class="pstat">
-                    <strong id="sidebar-posts">0</strong>
-                    <span>Posts</span>
-                </div>
-                <div class="pstat">
-                    <strong id="sidebar-followers">0</strong>
-                    <span>Abonnés</span>
-                </div>
-                <div class="pstat">
-                    <strong id="sidebar-following">0</strong>
-                    <span>Abos</span>
-                </div>
+                <div class="pstat"><strong id="sidebar-posts">0</strong><span>Posts</span></div>
+                <div class="pstat"><strong id="sidebar-followers">0</strong><span>Amis</span></div>
+                <div class="pstat"><strong id="sidebar-following">0</strong><span>Abos</span></div>
             </div>
             <a href="/profile" class="btn btn-outline btn-block btn-sm">Voir mon profil</a>
         </div>
 
         <nav class="sidebar-menu">
-            <a href="/feed" class="sidebar-link active"><span>🏠</span> Accueil</a>
-            <a href="/posts" class="sidebar-link"><span>📝</span> Publications</a>
-            <a href="/videos" class="sidebar-link"><span>🎬</span> Vidéos</a>
-            <a href="/chat" class="sidebar-link"><span>💬</span> Messages</a>
-            <a href="/groups" class="sidebar-link"><span>👥</span> Groupes</a>
-            <a href="/profile" class="sidebar-link"><span>👤</span> Mon profil</a>
+            <a href="/feed" class="sidebar-link active">
+                <svg viewBox="0 0 24 24"><path d="M3 10.5 L12 3 L21 10.5 V20 a1 1 0 0 1 -1 1 H4 a1 1 0 0 1 -1 -1 Z"/><path d="M9 21 V13 H15 V21"/></svg>
+                <span>Accueil</span>
+            </a>
+            <a href="/posts" class="sidebar-link">
+                <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8 H16"/><path d="M8 12 H16"/><path d="M8 16 H13"/></svg>
+                <span>Publications</span>
+            </a>
+            <a href="/videos" class="sidebar-link">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5 L15 12 L10 14.5 Z" fill="currentColor" stroke="none"/></svg>
+                <span>Vidéos</span>
+            </a>
+            <a href="/chat" class="sidebar-link">
+                <svg viewBox="0 0 24 24"><path d="M21 12 a8 8 0 0 1 -8 8 H7 l-4 3 V12 a8 8 0 0 1 8 -8 h2 a8 8 0 0 1 8 8 Z"/></svg>
+                <span>Messages</span>
+            </a>
+            <a href="/groups" class="sidebar-link">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20 c0 -3.5 3 -6 6.5 -6 s6.5 2.5 6.5 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 14 c2.5 0 5.5 1.5 5.5 5"/></svg>
+                <span>Groupes</span>
+            </a>
+            <a href="/profile" class="sidebar-link">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20 c0 -4 3.5 -6 7.5 -6 s7.5 2 7.5 6"/></svg>
+                <span>Mon profil</span>
+            </a>
         </nav>
     </aside>
 
@@ -56,13 +474,7 @@
         <div class="composer">
             <div class="composer-top">
                 <img id="composer-avatar" class="avatar" src="" alt="">
-                <textarea
-                    id="post-content"
-                    class="composer-input"
-                    placeholder="Quoi de neuf ?"
-                    maxlength="5000"
-                    rows="2"
-                ></textarea>
+                <textarea id="post-content" class="composer-input" placeholder="Quoi de neuf ?" maxlength="5000" rows="2"></textarea>
             </div>
 
             <div id="media-preview" class="media-preview hidden">
@@ -79,7 +491,7 @@
             <div class="composer-bottom">
                 <div class="composer-tools">
                     <button type="button" class="composer-tool" id="media-btn" title="Ajouter une photo/vidéo">
-                        <span>🖼️</span>
+                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17 L9 12 L14 16 L18 13 L21 16"/></svg>
                         <span class="composer-tool-label">Photo/Vidéo</span>
                     </button>
                     <input type="file" id="media-input" accept="image/*,video/*" hidden>
@@ -103,21 +515,29 @@
 
     <aside class="feed-sidebar-right">
         <div class="sidebar-card">
-            <h3 class="sidebar-title">💡 Suggestions</h3>
+            <h3 class="sidebar-title">
+                <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;margin-right:6px;"><path d="M12 2 a7 7 0 0 0 -4 12.7 V19 h8 v-4.3 A7 7 0 0 0 12 2 Z"/><path d="M9 22 H15"/></svg>
+                Suggestions
+            </h3>
             <div id="suggestions-list" class="suggestions-list">
                 <div class="loader-small">Chargement...</div>
             </div>
         </div>
 
         <div class="sidebar-card">
-            <h3 class="sidebar-title">📊 Statistiques</h3>
+            <h3 class="sidebar-title">
+                <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;margin-right:6px;"><path d="M3 20 V10"/><path d="M9 20 V4"/><path d="M15 20 V14"/><path d="M21 20 V8"/></svg>
+                Statistiques
+            </h3>
             <div class="mini-stats">
                 <div class="mini-stat">
                     <span class="mini-stat-value">∞</span>
                     <span class="mini-stat-label">Posts</span>
                 </div>
                 <div class="mini-stat">
-                    <span class="mini-stat-value">💬</span>
+                    <span class="mini-stat-value">
+                        <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;"><path d="M21 12 a8 8 0 0 1 -8 8 H7 l-4 3 V12 a8 8 0 0 1 8 -8 h2 a8 8 0 0 1 8 8 Z"/></svg>
+                    </span>
                     <span class="mini-stat-label">Chats</span>
                 </div>
             </div>
