@@ -1,6 +1,3 @@
-alert('1. groups.js chargé');
-window.addEventListener('error', function(e) { alert('ERREUR: ' + e.message + ' ligne ' + e.lineno); });
-
 let selectedTheme = 'default';
 let selectedAvatarUrl = null;
 let selectedJoinMode = 'open';
@@ -56,14 +53,13 @@ function groupRowHtml(group) {
 
 async function loadGroups() {
     const container = document.getElementById('groups-list');
-    if (!container) { alert('Pas de container groups-list'); return; }
+    if (!container) return;
 
     container.innerHTML = '<div class="loader">Chargement...</div>';
 
     try {
         const data = await Sukima.get('/api/groups');
-alert('6. API a répondu: ' + JSON.stringify(data).substring(0, 400));
-if (!data.ok) {
+        if (!data.ok) {
             container.innerHTML = '<div class="empty-groups"><div class="empty-groups-icon">❌</div><div class="empty-groups-title">Erreur</div></div>';
             return;
         }
@@ -79,7 +75,6 @@ if (!data.ok) {
         }
 
         container.innerHTML = data.groups.map(groupRowHtml).join('');
-alert('7. Rendu fait. Container contient maintenant: ' + container.innerHTML.substring(0, 250));
 
         container.querySelectorAll('.group-row').forEach(function (row) {
             row.addEventListener('click', function () {
@@ -149,8 +144,7 @@ function initModePicker() {
             selectedJoinMode = opt.getAttribute('data-mode');
         });
     });
-        }
-
+}
 
 function initAvatarUpload() {
     const preview = document.getElementById('avatar-preview');
@@ -261,15 +255,12 @@ function initModalOpeners() {
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
-    alert('2. DOMContentLoaded');
     if (!Sukima.isLoggedIn()) {
-        alert('3. Pas connecté');
         window.location.href = '/login';
         return;
     }
-    alert('4. Connecté, je charge les groupes');
+
     await loadGroups();
-    alert('5. Chargé');
     initModalOpeners();
     initThemePicker();
     initModePicker();
