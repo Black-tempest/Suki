@@ -5,6 +5,22 @@ function gdVBadge(v, size) {
         '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/></svg></span>';
 }
 
+var GD_ICON_CAM = '<svg viewBox="0 0 24 24"><path d="M4 7 H7 L9 5 H15 L17 7 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+var GD_ICON_LINK = '<svg viewBox="0 0 24 24"><path d="M10 13 a5 5 0 0 0 7 0 l3 -3 a5 5 0 0 0 -7 -7 l-1 1"/><path d="M14 11 a5 5 0 0 0 -7 0 l-3 3 a5 5 0 0 0 7 7 l1 -1"/></svg>';
+var GD_ICON_SAVE = '<svg viewBox="0 0 24 24"><path d="M4 4 H17 L20 7 V20 H4 Z"/><path d="M8 4 V10 H16 V4"/><circle cx="12" cy="16" r="2"/></svg>';
+var GD_ICON_LEAVE = '<svg viewBox="0 0 24 24"><path d="M9 21 H4 V3 H9"/><path d="M16 17 L21 12 L16 7"/><path d="M21 12 H9"/></svg>';
+var GD_ICON_DELETE = '<svg viewBox="0 0 24 24"><path d="M3 6 H21"/><path d="M8 6 V4 H16 V6"/><path d="M6 6 L7 20 H17 L18 6"/><path d="M10 10 V17"/><path d="M14 10 V17"/></svg>';
+var GD_ICON_LOCK = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10"/></svg>';
+var GD_ICON_UNLOCK = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 7 -3.5"/></svg>';
+var GD_ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15 V5 H15"/></svg>';
+var GD_ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12 L10 17 L19 7"/></svg>';
+var GD_ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6 L18 18"/><path d="M18 6 L6 18"/></svg>';
+var GD_ICON_CROWN = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#ffb700;fill:#ffb700;"><path d="M3 18 L5 8 L9 12 L12 6 L15 12 L19 8 L21 18 Z"/></svg>';
+var GD_ICON_STAR = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#9d7aff;fill:#9d7aff;"><path d="M12 2 L14.5 9 L22 9.5 L16 14 L18 21 L12 17 L6 21 L8 14 L2 9.5 L9.5 9 Z"/></svg>';
+var GD_ICON_DOWN = '<svg viewBox="0 0 24 24"><path d="M12 5 V19"/><path d="M6 13 L12 19 L18 13"/></svg>';
+var GD_ICON_MAIL = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7 L12 13 L21 7"/></svg>';
+var GD_ICON_USERS = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20 c0 -3.5 3 -6 6.5 -6 s6.5 2.5 6.5 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 14 c2.5 0 5.5 1.5 5.5 5"/></svg>';
+
 function gdApplyThemeToChat(theme) {
     var container = document.getElementById('gd-messages');
     if (!container) return;
@@ -37,11 +53,11 @@ function gdLoadMessages() {
     if (!container) return;
     Sukima.get('/api/groups/' + gdGroupId + '/messages?limit=100').then(function(data) {
         if (!data.ok) {
-            container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon">❌</div><div class="gd-empty-title">Erreur</div></div>';
+            container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8 V13"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg></div><div class="gd-empty-title">Erreur</div></div>';
             return;
         }
         if (!data.messages || data.messages.length === 0) {
-            container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon">💬</div><div class="gd-empty-title">Aucun message</div><div style="font-size:12px;color:var(--text-4);margin-top:6px;">Sois le premier à écrire !</div></div>';
+            container.innerHTML = '<div class="gd-empty"><div class="gd-empty-icon"><svg viewBox="0 0 24 24"><path d="M21 12 a8 8 0 0 1 -8 8 H7 l-4 3 V12 a8 8 0 0 1 8 -8 h2 a8 8 0 0 1 8 8 Z"/></svg></div><div class="gd-empty-title">Aucun message</div><div style="font-size:12px;color:var(--text-4);margin-top:6px;">Sois le premier à écrire !</div></div>';
             return;
         }
         container.innerHTML = data.messages.map(gdMessageHtml).join('');
@@ -84,7 +100,7 @@ function gdInitSocket() {
             }
         });
     }
-        }
+                            }
 
 
 function gdLoadMembers() {
@@ -106,12 +122,12 @@ function gdMemberRowHtml(m) {
     const canPromote = gdIsOwnerFallback() && !isMe && role === 'member';
     const canDemote = gdIsOwnerFallback() && !isMe && role === 'admin';
     let roleBadge = '';
-    if (role === 'owner') roleBadge = '<span class="role-badge owner">👑</span>';
-    else if (role === 'admin') roleBadge = '<span class="role-badge admin">⭐</span>';
+    if (role === 'owner') roleBadge = '<span title="Créateur">' + GD_ICON_CROWN + '</span>';
+    else if (role === 'admin') roleBadge = '<span title="Admin">' + GD_ICON_STAR + '</span>';
     let actions = '';
-    if (canPromote) actions += '<button class="gd-action-btn primary" data-action="promote" data-user="' + u.id + '">⭐</button>';
-    if (canDemote) actions += '<button class="gd-action-btn" data-action="demote" data-user="' + u.id + '">↓</button>';
-    if (canManage) actions += '<button class="gd-action-btn danger" data-action="remove" data-user="' + u.id + '">✕</button>';
+    if (canPromote) actions += '<button class="gd-action-btn primary" data-action="promote" data-user="' + u.id + '">' + GD_ICON_STAR + '</button>';
+    if (canDemote) actions += '<button class="gd-action-btn" data-action="demote" data-user="' + u.id + '">' + GD_ICON_DOWN + '</button>';
+    if (canManage) actions += '<button class="gd-action-btn danger" data-action="remove" data-user="' + u.id + '">' + GD_ICON_X + '</button>';
     return '<div class="gd-member-row">' +
         '<img class="gd-member-avatar" src="' + Sukima.avatarUrl(u) + '" alt="">' +
         '<div class="gd-member-info">' +
@@ -131,7 +147,7 @@ function gdAttachMemberHandlers() {
             if (action === 'promote') {
                 if (!confirm('Promouvoir ce membre en admin ?')) return;
                 const res = await Sukima.post('/api/groups/' + gdGroupId + '/promote/' + userId);
-                if (res.ok) { showToast('Promu ⭐', 'success'); gdLoadMembers(); } else showToast(res.error || 'Erreur', 'error');
+                if (res.ok) { showToast('Promu', 'success'); gdLoadMembers(); } else showToast(res.error || 'Erreur', 'error');
             } else if (action === 'demote') {
                 if (!confirm('Rétrograder cet admin ?')) return;
                 const res = await Sukima.post('/api/groups/' + gdGroupId + '/demote/' + userId);
@@ -161,16 +177,16 @@ function gdLoadSettings() {
     const inviteLink = window.location.origin + '/groups/join/' + (data.invite_code || '');
 
     const photoPreview = data.avatar
-        ? '<img src="' + Sukima.escapeHtml(data.avatar) + '" style="width:100%;height:100%;object-fit:cover;">'
+        ? '<img src="' + Sukima.escapeHtml(data.avatar) + '" alt="">'
         : gdInitials(data.name);
 
     container.innerHTML =
         '<div class="gd-setting">' +
-            '<div class="gd-setting-label">📷 Photo du groupe</div>' +
-            '<div style="display:flex;gap:12px;align-items:center;margin-top:10px;">' +
-                '<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7c5cff,#00d9ff);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;flex-shrink:0;">' + photoPreview + '</div>' +
-                '<div style="display:flex;flex-direction:column;gap:6px;flex:1;">' +
-                    (canEdit ? '<label class="gd-action-btn primary" style="cursor:pointer;text-align:center;display:block;">' + (data.avatar ? 'Changer la photo' : 'Ajouter une photo') + '<input type="file" accept="image/*" style="display:none;" onchange="gdHandleAvatarFile(this)"></label>' : '') +
+            '<div class="gd-setting-label">' + GD_ICON_CAM + '<span>Photo du groupe</span></div>' +
+            '<div class="gd-photo-wrap">' +
+                '<div class="gd-photo-preview thm-' + (data.theme || 'default') + '">' + photoPreview + '</div>' +
+                '<div class="gd-photo-actions">' +
+                    (canEdit ? '<label class="gd-action-btn primary gd-label-upload">' + (data.avatar ? 'Changer la photo' : 'Ajouter une photo') + '<input type="file" accept="image/*" style="display:none;" onchange="gdHandleAvatarFile(this)"></label>' : '') +
                     (canEdit && data.avatar ? '<button class="gd-action-btn danger" onclick="gdRemoveAvatar()">Retirer</button>' : '') +
                 '</div>' +
             '</div>' +
@@ -186,29 +202,28 @@ function gdLoadSettings() {
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Thème de la discussion</div>' +
             '<div class="gd-themes-row">' + themesHtml + '</div>' +
-            '<div style="font-size:11.5px;color:var(--text-4);margin-top:8px;">Appuie sur un rond pour prévisualiser, puis enregistre.</div>' +
         '</div>' +
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Mode d\'adhésion</div>' +
             '<div class="gd-setting-row">' +
                 '<div>' +
-                    '<div class="gd-setting-title">' + (data.join_mode === 'validation' ? '🔒 Avec validation' : '🟢 Libre') + '</div>' +
+                    '<div class="gd-setting-title">' + (data.join_mode === 'validation' ? GD_ICON_LOCK + '<span>Avec validation</span>' : GD_ICON_UNLOCK + '<span>Libre</span>') + '</div>' +
                     '<div class="gd-setting-desc">' + (data.join_mode === 'validation' ? 'Les admins valident' : 'Les membres peuvent ajouter') + '</div>' +
                 '</div>' +
                 (canEdit ? '<button class="gd-action-btn primary" onclick="gdToggleMode()">Changer</button>' : '') +
             '</div>' +
         '</div>' +
         '<div class="gd-setting">' +
-            '<div class="gd-setting-label">🔗 Lien d\'invitation</div>' +
+            '<div class="gd-setting-label">' + GD_ICON_LINK + '<span>Lien d\'invitation</span></div>' +
             '<div class="gd-invite-code">' +
                 '<input type="text" id="set-invite" value="' + Sukima.escapeHtml(inviteLink) + '" readonly>' +
-                '<button class="gd-action-btn primary" onclick="gdCopyInvite()">Copier</button>' +
+                '<button class="gd-action-btn primary" onclick="gdCopyInvite()">' + GD_ICON_COPY + '</button>' +
             '</div>' +
         '</div>' +
-        (canEdit ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">💾 Enregistrer les modifications</button></div>' : '') +
+        (canEdit ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">' + GD_ICON_SAVE + '<span style="margin-left:8px;">Enregistrer</span></button></div>' : '') +
         '<div class="gd-danger-zone">' +
-            '<button class="gd-danger-btn leave" onclick="gdLeave()">🚪 Quitter le groupe</button>' +
-            (isOwner ? '<button class="gd-danger-btn delete" onclick="gdDelete()">🗑️ Supprimer le groupe</button>' : '') +
+            '<button class="gd-danger-btn leave" onclick="gdLeave()">' + GD_ICON_LEAVE + '<span>Quitter le groupe</span></button>' +
+            (isOwner ? '<button class="gd-danger-btn delete" onclick="gdDelete()">' + GD_ICON_DELETE + '<span>Supprimer le groupe</span></button>' : '') +
         '</div>';
 
     gdSelectedTheme = data.theme || 'default';
@@ -225,10 +240,10 @@ function gdSelectTheme(t) {
         a.className = 'gd-avatar thm-' + t;
         if (gdGroupData.avatar) {
             a.innerHTML = '<img src="' + Sukima.escapeHtml(gdGroupData.avatar) + '" alt="">';
-            if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">📷</div>';
+            if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">' + GD_ICON_CAM + '</div>';
         } else {
             var inner = gdInitials(gdGroupData.name);
-            if (gdIsAdminFallback()) inner += '<div class="gd-avatar-cam">📷</div>';
+            if (gdIsAdminFallback()) inner += '<div class="gd-avatar-cam">' + GD_ICON_CAM + '</div>';
             a.innerHTML = inner;
         }
     }
@@ -238,7 +253,7 @@ function gdCopyInvite() {
     var inp = document.getElementById('set-invite');
     if (!inp) return;
     inp.select();
-    try { document.execCommand('copy'); showToast('Lien copié 📋', 'success'); }
+    try { document.execCommand('copy'); showToast('Lien copié', 'success'); }
     catch(e) { showToast('Copie impossible', 'warning'); }
 }
 
@@ -251,7 +266,6 @@ async function gdToggleMode() {
     if (res.ok) {
         gdGroupData.join_mode = newMode;
         showToast('Mode modifié', 'success');
-        gdRenderHeader();
         gdLoadSettings();
     } else showToast(res.error || 'Erreur', 'error');
 }
@@ -272,7 +286,7 @@ async function gdSaveSettings() {
             gdGroupData = Object.assign(gdGroupData, res.group);
             gdRenderHeader();
             gdApplyThemeToChat(gdSelectedTheme);
-            showToast('Enregistré ✅', 'success');
+            showToast('Enregistré', 'success');
         } else showToast(res.error || 'Erreur', 'error');
     } catch(e) { showToast('Erreur réseau', 'error'); }
 }
@@ -302,8 +316,8 @@ async function gdLeave() {
 }
 
 async function gdDelete() {
-    if (!confirm('⚠️ Supprimer DÉFINITIVEMENT ce groupe ?')) return;
-    if (!confirm('Es-tu vraiment sûr ? Action irréversible.')) return;
+    if (!confirm('Supprimer ce groupe ?')) return;
+    if (!confirm('Vraiment sûr ? Action irréversible.')) return;
     var res = await Sukima.del('/api/groups/' + gdGroupId);
     if (res.ok) {
         showToast('Groupe supprimé', 'success');
@@ -332,7 +346,7 @@ async function gdHandleAvatarFile(inputEl) {
         if (res.ok) {
             gdGroupData.avatar = up.url;
             gdRenderHeader();
-            showToast('Photo mise à jour ✅', 'success');
+            showToast('Photo mise à jour', 'success');
             gdLoadSettings();
         } else showToast(res.error || 'Erreur', 'error');
     } catch(e) { showToast('Erreur réseau', 'error'); }
@@ -352,7 +366,7 @@ async function gdUploadAvatar(file) {
         if (res.ok) {
             gdGroupData.avatar = up.url;
             gdRenderHeader();
-            showToast('Photo mise à jour ✅', 'success');
+            showToast('Photo mise à jour', 'success');
             gdLoadSettings();
         } else showToast(res.error || 'Erreur', 'error');
     } catch(e) { showToast('Erreur réseau', 'error'); }
