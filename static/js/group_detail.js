@@ -1,10 +1,3 @@
-function gdInitials(name) {
-    if (!name) return '?';
-    const p = name.trim().split(/\s+/);
-    if (p.length === 1) return p[0].charAt(0).toUpperCase();
-    return (p[0].charAt(0) + p[1].charAt(0)).toUpperCase();
-}
-
 function gdVBadge(v, size) {
     if (!v) return '';
     return '<span class="suk-verified-inline' + (size ? ' ' + size : '') + '">' +
@@ -12,25 +5,11 @@ function gdVBadge(v, size) {
         '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/></svg></span>';
 }
 
-function gdIsOwnerFallback() {
-    if (!gdGroupData) return false;
-    if (gdGroupData.my_role === 'owner') return true;
-    if (gdGroupData.owner_id && Sukima.user && gdGroupData.owner_id === Sukima.user.id) return true;
-    return false;
-}
-
-function gdIsAdminFallback() {
-    if (!gdGroupData) return false;
-    if (gdGroupData.my_role === 'owner' || gdGroupData.my_role === 'admin') return true;
-    if (gdGroupData.owner_id && Sukima.user && gdGroupData.owner_id === Sukima.user.id) return true;
-    return false;
-}
-
 function gdApplyThemeToChat(theme) {
     var container = document.getElementById('gd-messages');
     if (!container) return;
-    var classes = container.className.split(' ').filter(function(c) { return c.indexOf('theme-') !== 0; });
-    classes.push('theme-' + (theme || 'default'));
+    var classes = container.className.split(' ').filter(function(c) { return c.indexOf('gd-thm-') !== 0; });
+    classes.push('gd-thm-' + (theme || 'default'));
     container.className = classes.join(' ');
 }
 
@@ -176,7 +155,7 @@ function gdLoadSettings() {
 
     const themesHtml = ['default','sunset','ocean','forest','rose','gold','night'].map(function(t) {
         const sel = (data.theme || 'default') === t ? ' selected' : '';
-        return '<div class="gd-theme-dot theme-' + t + sel + '" data-theme="' + t + '" onclick="gdSelectTheme(\'' + t + '\')"></div>';
+        return '<div class="gd-theme-dot thm-' + t + sel + '" data-theme="' + t + '" onclick="gdSelectTheme(\'' + t + '\')"></div>';
     }).join('');
 
     const inviteLink = window.location.origin + '/groups/join/' + (data.invite_code || '');
@@ -207,7 +186,7 @@ function gdLoadSettings() {
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Thème de la discussion</div>' +
             '<div class="gd-themes-row">' + themesHtml + '</div>' +
-            '<div style="font-size:11.5px;color:var(--text-4);margin-top:8px;">Le thème s\'applique au fond de la discussion et à tes bulles.</div>' +
+            '<div style="font-size:11.5px;color:var(--text-4);margin-top:8px;">Appuie sur un rond pour prévisualiser, puis enregistre.</div>' +
         '</div>' +
         '<div class="gd-setting">' +
             '<div class="gd-setting-label">Mode d\'adhésion</div>' +
@@ -233,7 +212,6 @@ function gdLoadSettings() {
         '</div>';
 
     gdSelectedTheme = data.theme || 'default';
-    gdApplyThemeToChat(gdSelectedTheme);
 }
 
 function gdSelectTheme(t) {
@@ -244,7 +222,7 @@ function gdSelectTheme(t) {
     gdApplyThemeToChat(t);
     var a = document.getElementById('gd-avatar');
     if (a && gdGroupData) {
-        a.className = 'gd-avatar theme-' + t;
+        a.className = 'gd-avatar thm-' + t;
         if (gdGroupData.avatar) {
             a.innerHTML = '<img src="' + Sukima.escapeHtml(gdGroupData.avatar) + '" alt="">';
             if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">📷</div>';
@@ -317,7 +295,7 @@ async function gdLeave() {
     if (!confirm('Quitter ce groupe ?')) return;
     var res = await Sukima.post('/api/groups/' + gdGroupId + '/leave');
     if (res.ok) {
-        if (res.group_deleted) showToast('Tu étais seul, le groupe a été supprimé', 'success');
+        if (res.group_deleted) showToast('Tu étais seul, groupe supprimé', 'success');
         else showToast('Tu as quitté le groupe', 'success');
         setTimeout(function(){ window.location.href='/groups'; }, 800);
     } else showToast(res.error || 'Erreur', 'error');
