@@ -1,0 +1,52 @@
+/* ============================================ */
+/* ICÔNES SVG — Style outline minimaliste      */
+/* ============================================ */
+
+.icon-btn svg,
+.nav-install-icon svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.2s;
+}
+
+.bottomnav-icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: all var(--transition);
+}
+
+.bottomnav-link.active .bottomnav-icon svg {
+    stroke: var(--primary-2);
+    filter: drop-shadow(0 0 6px var(--primary-glow));
+}
+
+.bottomnav-link.active .bottomnav-icon {
+    transform: translateY(-2px) scale(1.05);
+}
+
+/* Adoucir les coups de la topbar */
+.icon-btn {
+    color: var(--text-2);
+}
+
+.icon-btn:hover {
+    color: var(--text);
+}
+
+/* Cacher l'ancien emoji si jamais il en reste */
+.icon-btn .emoji-fallback,
+.bottomnav-icon .emoji-fallback {
+    display: none;
+  }
