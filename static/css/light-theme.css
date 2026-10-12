@@ -80,11 +80,15 @@ html.light-mode .about-card,
 html.light-mode .settings-section,
 html.light-mode .gd-setting,
 html.light-mode .gd-member-row,
-html.light-mode .conversation-avatar-group,
 html.light-mode .stat-card {
     background: #ffffff !important;
     border-color: #d5d5e0 !important;
     color: #1a1a24 !important;
+}
+
+/* Avatars de groupe (chat) — garder le dégradé et le texte blanc */
+html.light-mode .conversation-avatar-group {
+    color: #fff !important;
 }
 
 /* ===== TEXTES ===== */
