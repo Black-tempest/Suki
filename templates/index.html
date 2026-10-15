@@ -3,6 +3,90 @@
 {% block title %}Sukima — Réseau social moderne{% endblock %}
 
 {% block content %}
+<style>
+.landing { position: relative; overflow: hidden; }
+
+.landing-blobs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.35; }
+.blob-1 { width: 400px; height: 400px; background: #7c5cff; top: -150px; left: -150px; }
+.blob-2 { width: 350px; height: 350px; background: #00d9ff; top: 40%; right: -150px; }
+.blob-3 { width: 300px; height: 300px; background: #ff5c8a; bottom: -100px; left: 30%; }
+
+.landing-hero { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 60px 20px 80px; text-align: center; }
+
+.hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 24px; }
+.badge-dot { width: 8px; height: 8px; border-radius: 50%; background: #00d68f; box-shadow: 0 0 0 4px rgba(0, 214, 143, 0.2); animation: pulseDot 2s infinite; }
+
+@keyframes pulseDot { 0%, 100% { box-shadow: 0 0 0 4px rgba(0, 214, 143, 0.2); } 50% { box-shadow: 0 0 0 8px rgba(0, 214, 143, 0.05); } }
+
+.hero-title { font-size: 56px; font-weight: 900; letter-spacing: -2.5px; line-height: 1.05; margin: 0 0 20px; color: var(--text); }
+
+.hero-subtitle { font-size: 17px; line-height: 1.6; color: var(--text-3); max-width: 620px; margin: 0 auto 32px; }
+
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 60px; }
+
+.hero-preview { position: relative; margin-top: 40px; }
+.preview-window { background: var(--bg-1); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); max-width: 700px; margin: 0 auto; }
+.preview-bar { display: flex; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-2); }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-red { background: #ff5f57; }
+.dot-yellow { background: #febc2e; }
+.dot-green { background: #28c840; }
+
+.preview-body { display: grid; grid-template-columns: 180px 1fr; min-height: 260px; }
+.preview-sidebar { background: var(--bg-2); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+.preview-item { height: 32px; border-radius: 8px; background: var(--bg-3); opacity: 0.5; }
+.preview-item.active { background: linear-gradient(135deg, #7c5cff, #00d9ff); opacity: 1; }
+
+.preview-content { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.preview-card { display: flex; gap: 10px; padding: 12px; background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; }
+.preview-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #7c5cff, #00d9ff); flex-shrink: 0; }
+.preview-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.preview-line { height: 8px; border-radius: 4px; background: var(--bg-3); opacity: 0.6; }
+.w-30 { width: 30%; } .w-40 { width: 40%; } .w-50 { width: 50%; } .w-60 { width: 60%; } .w-70 { width: 70%; } .w-80 { width: 80%; }
+
+.landing-features { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 80px 20px; }
+
+.section-header { text-align: center; margin-bottom: 50px; }
+.section-title { font-size: 38px; font-weight: 900; letter-spacing: -1.5px; margin: 12px 0 8px; color: var(--text); }
+.section-subtitle { font-size: 15px; color: var(--text-3); margin: 0; }
+
+.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+
+.feature-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: all 0.25s; }
+.feature-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 12px 30px rgba(124, 92, 255, 0.15); }
+
+.feature-icon { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(124, 92, 255, 0.15), rgba(0, 217, 255, 0.15)); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.feature-icon svg { width: 24px; height: 24px; stroke: var(--primary-2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.feature-card h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.4px; margin: 0 0 6px; color: var(--text); }
+.feature-card p { font-size: 14px; line-height: 1.5; color: var(--text-3); margin: 0; }
+
+.landing-cta { position: relative; z-index: 1; max-width: 700px; margin: 20px auto 60px; padding: 60px 32px; text-align: center; background: var(--bg-1); border: 1px solid var(--border); border-radius: 24px; overflow: hidden; }
+.cta-glow { position: absolute; top: -50%; left: 50%; transform: translateX(-50%); width: 500px; height: 500px; background: radial-gradient(circle, rgba(124, 92, 255, 0.3) 0%, transparent 70%); pointer-events: none; }
+.landing-cta h2 { font-size: 32px; font-weight: 900; letter-spacing: -1.2px; margin: 0 0 12px; color: var(--text); position: relative; }
+.landing-cta p { font-size: 15px; color: var(--text-3); margin: 0 0 28px; position: relative; }
+.landing-cta .btn { position: relative; }
+
+.landing-footer { position: relative; z-index: 1; padding: 40px 20px; border-top: 1px solid var(--border); text-align: center; }
+.footer-content { max-width: 500px; margin: 0 auto; }
+.footer-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; margin-bottom: 12px; }
+.footer-brand .logo-icon { font-size: 22px; }
+.footer-brand .logo-text { background: linear-gradient(135deg, #7c5cff, #00d9ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.footer-text { font-size: 13px; color: var(--text-3); margin: 0; }
+.footer-text a { color: var(--primary-2); font-weight: 600; }
+
+@media (max-width: 700px) {
+    .hero-title { font-size: 38px; letter-spacing: -1.5px; }
+    .hero-subtitle { font-size: 15px; }
+    .section-title { font-size: 28px; }
+    .preview-body { grid-template-columns: 100px 1fr; min-height: 200px; }
+    .preview-sidebar { padding: 12px 8px; }
+    .landing-cta { padding: 44px 24px; margin: 20px 16px 40px; }
+    .landing-cta h2 { font-size: 24px; }
+}
+</style>
+
 <div class="landing">
     <div class="landing-blobs">
         <div class="blob blob-1"></div>
@@ -84,32 +168,44 @@
 
         <div class="features-grid">
             <div class="feature-card">
-                <div class="feature-icon">📝</div>
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8 H16"/><path d="M8 12 H16"/><path d="M8 16 H13"/></svg>
+                </div>
                 <h3>Publications</h3>
                 <p>Partage tes pensées, photos et idées avec la communauté.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">💬</div>
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M21 12 a8 8 0 0 1 -8 8 H7 l-4 3 V12 a8 8 0 0 1 8 -8 h2 a8 8 0 0 1 8 8 Z"/></svg>
+                </div>
                 <h3>Messages privés</h3>
                 <p>Discute en temps réel avec tes amis, en toute simplicité.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">👥</div>
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20 c0 -3.5 3 -6 6.5 -6 s6.5 2.5 6.5 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 14 c2.5 0 5.5 1.5 5.5 5"/></svg>
+                </div>
                 <h3>Groupes</h3>
                 <p>Crée ou rejoins des groupes publics et privés.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">🔔</div>
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M6 10 a6 6 0 0 1 12 0 v4 l2 3 H4 l2 -3 Z"/><path d="M10 19 a2 2 0 0 0 4 0"/></svg>
+                </div>
                 <h3>Notifications</h3>
                 <p>Reste informé de tout ce qui se passe sur ton compte.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">⚡</div>
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M13 2 L4 14 H11 L10 22 L20 10 H13 Z"/></svg>
+                </div>
                 <h3>Temps réel</h3>
                 <p>Messages instantanés grâce à la technologie WebSocket.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon">🔒</div>
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10"/><circle cx="12" cy="15" r="1"/></svg>
+                </div>
                 <h3>Sécurisé</h3>
                 <p>Mots de passe chiffrés, sessions protégées par token.</p>
             </div>
