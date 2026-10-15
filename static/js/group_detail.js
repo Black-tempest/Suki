@@ -5,22 +5,6 @@ function gdVBadge(v, size) {
         '<path fill="#ffb700" d="M12 1 L14 9 L21.5 6.5 L16 12 L21.5 17.5 L14 15 L12 23 L10 15 L2.5 17.5 L8 12 L2.5 6.5 L10 9 Z"/></svg></span>';
 }
 
-var GD_ICON_CAM = '<svg viewBox="0 0 24 24"><path d="M4 7 H7 L9 5 H15 L17 7 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-var GD_ICON_LINK = '<svg viewBox="0 0 24 24"><path d="M10 13 a5 5 0 0 0 7 0 l3 -3 a5 5 0 0 0 -7 -7 l-1 1"/><path d="M14 11 a5 5 0 0 0 -7 0 l-3 3 a5 5 0 0 0 7 7 l1 -1"/></svg>';
-var GD_ICON_SAVE = '<svg viewBox="0 0 24 24"><path d="M4 4 H17 L20 7 V20 H4 Z"/><path d="M8 4 V10 H16 V4"/><circle cx="12" cy="16" r="2"/></svg>';
-var GD_ICON_LEAVE = '<svg viewBox="0 0 24 24"><path d="M9 21 H4 V3 H9"/><path d="M16 17 L21 12 L16 7"/><path d="M21 12 H9"/></svg>';
-var GD_ICON_DELETE = '<svg viewBox="0 0 24 24"><path d="M3 6 H21"/><path d="M8 6 V4 H16 V6"/><path d="M6 6 L7 20 H17 L18 6"/><path d="M10 10 V17"/><path d="M14 10 V17"/></svg>';
-var GD_ICON_LOCK = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10"/></svg>';
-var GD_ICON_UNLOCK = '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 7 -3.5"/></svg>';
-var GD_ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15 V5 H15"/></svg>';
-var GD_ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12 L10 17 L19 7"/></svg>';
-var GD_ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6 L18 18"/><path d="M18 6 L6 18"/></svg>';
-var GD_ICON_CROWN = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#ffb700;fill:#ffb700;"><path d="M3 18 L5 8 L9 12 L12 6 L15 12 L19 8 L21 18 Z"/></svg>';
-var GD_ICON_STAR = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#9d7aff;fill:#9d7aff;"><path d="M12 2 L14.5 9 L22 9.5 L16 14 L18 21 L12 17 L6 21 L8 14 L2 9.5 L9.5 9 Z"/></svg>';
-var GD_ICON_DOWN = '<svg viewBox="0 0 24 24"><path d="M12 5 V19"/><path d="M6 13 L12 19 L18 13"/></svg>';
-var GD_ICON_MAIL = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7 L12 13 L21 7"/></svg>';
-var GD_ICON_USERS = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20 c0 -3.5 3 -6 6.5 -6 s6.5 2.5 6.5 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 14 c2.5 0 5.5 1.5 5.5 5"/></svg>';
-
 function gdApplyThemeToChat(theme) {
     var container = document.getElementById('gd-messages');
     if (!container) return;
@@ -100,7 +84,7 @@ function gdInitSocket() {
             }
         });
     }
-                            }
+            }
 
 
 function gdLoadMembers() {
@@ -122,12 +106,12 @@ function gdMemberRowHtml(m) {
     const canPromote = gdIsOwnerFallback() && !isMe && role === 'member';
     const canDemote = gdIsOwnerFallback() && !isMe && role === 'admin';
     let roleBadge = '';
-    if (role === 'owner') roleBadge = '<span title="Créateur">' + GD_ICON_CROWN + '</span>';
-    else if (role === 'admin') roleBadge = '<span title="Admin">' + GD_ICON_STAR + '</span>';
+    if (role === 'owner') roleBadge = '<span title="Créateur" style="font-size:14px;">👑</span>';
+    else if (role === 'admin') roleBadge = '<span title="Admin" style="font-size:14px;">⭐</span>';
     let actions = '';
-    if (canPromote) actions += '<button class="gd-action-btn primary" data-action="promote" data-user="' + u.id + '">' + GD_ICON_STAR + '</button>';
-    if (canDemote) actions += '<button class="gd-action-btn" data-action="demote" data-user="' + u.id + '">' + GD_ICON_DOWN + '</button>';
-    if (canManage) actions += '<button class="gd-action-btn danger" data-action="remove" data-user="' + u.id + '">' + GD_ICON_X + '</button>';
+    if (canPromote) actions += '<button class="gd-action-btn primary" data-action="promote" data-user="' + u.id + '">Promouvoir</button>';
+    if (canDemote) actions += '<button class="gd-action-btn" data-action="demote" data-user="' + u.id + '">Rétrograder</button>';
+    if (canManage) actions += '<button class="gd-action-btn danger" data-action="remove" data-user="' + u.id + '">Retirer</button>';
     return '<div class="gd-member-row">' +
         '<img class="gd-member-avatar" src="' + Sukima.avatarUrl(u) + '" alt="">' +
         '<div class="gd-member-info">' +
@@ -182,7 +166,7 @@ function gdLoadSettings() {
 
     container.innerHTML =
         '<div class="gd-setting">' +
-            '<div class="gd-setting-label">' + GD_ICON_CAM + '<span>Photo du groupe</span></div>' +
+            '<div class="gd-setting-label">Photo du groupe</div>' +
             '<div class="gd-photo-wrap">' +
                 '<div class="gd-photo-preview thm-' + (data.theme || 'default') + '">' + photoPreview + '</div>' +
                 '<div class="gd-photo-actions">' +
@@ -207,23 +191,23 @@ function gdLoadSettings() {
             '<div class="gd-setting-label">Mode d\'adhésion</div>' +
             '<div class="gd-setting-row">' +
                 '<div>' +
-                    '<div class="gd-setting-title">' + (data.join_mode === 'validation' ? GD_ICON_LOCK + '<span>Avec validation</span>' : GD_ICON_UNLOCK + '<span>Libre</span>') + '</div>' +
+                    '<div class="gd-setting-title">' + (data.join_mode === 'validation' ? 'Avec validation' : 'Libre') + '</div>' +
                     '<div class="gd-setting-desc">' + (data.join_mode === 'validation' ? 'Les admins valident' : 'Les membres peuvent ajouter') + '</div>' +
                 '</div>' +
                 (canEdit ? '<button class="gd-action-btn primary" onclick="gdToggleMode()">Changer</button>' : '') +
             '</div>' +
         '</div>' +
         '<div class="gd-setting">' +
-            '<div class="gd-setting-label">' + GD_ICON_LINK + '<span>Lien d\'invitation</span></div>' +
+            '<div class="gd-setting-label">Lien d\'invitation</div>' +
             '<div class="gd-invite-code">' +
                 '<input type="text" id="set-invite" value="' + Sukima.escapeHtml(inviteLink) + '" readonly>' +
-                '<button class="gd-action-btn primary" onclick="gdCopyInvite()">' + GD_ICON_COPY + '</button>' +
+                '<button class="gd-action-btn primary" onclick="gdCopyInvite()">Copier</button>' +
             '</div>' +
         '</div>' +
-        (canEdit ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">' + GD_ICON_SAVE + '<span style="margin-left:8px;">Enregistrer</span></button></div>' : '') +
+        (canEdit ? '<div class="gd-setting"><button class="gd-action-btn primary" onclick="gdSaveSettings()" style="width:100%;padding:12px;">Enregistrer les modifications</button></div>' : '') +
         '<div class="gd-danger-zone">' +
-            '<button class="gd-danger-btn leave" onclick="gdLeave()">' + GD_ICON_LEAVE + '<span>Quitter le groupe</span></button>' +
-            (isOwner ? '<button class="gd-danger-btn delete" onclick="gdDelete()">' + GD_ICON_DELETE + '<span>Supprimer le groupe</span></button>' : '') +
+            '<button class="gd-danger-btn leave" onclick="gdLeave()">Quitter le groupe</button>' +
+            (isOwner ? '<button class="gd-danger-btn delete" onclick="gdDelete()">Supprimer le groupe</button>' : '') +
         '</div>';
 
     gdSelectedTheme = data.theme || 'default';
@@ -240,10 +224,10 @@ function gdSelectTheme(t) {
         a.className = 'gd-avatar thm-' + t;
         if (gdGroupData.avatar) {
             a.innerHTML = '<img src="' + Sukima.escapeHtml(gdGroupData.avatar) + '" alt="">';
-            if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">' + GD_ICON_CAM + '</div>';
+            if (gdIsAdminFallback()) a.innerHTML += '<div class="gd-avatar-cam">' + GD_CAM_SVG + '</div>';
         } else {
             var inner = gdInitials(gdGroupData.name);
-            if (gdIsAdminFallback()) inner += '<div class="gd-avatar-cam">' + GD_ICON_CAM + '</div>';
+            if (gdIsAdminFallback()) inner += '<div class="gd-avatar-cam">' + GD_CAM_SVG + '</div>';
             a.innerHTML = inner;
         }
     }
