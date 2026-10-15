@@ -304,6 +304,67 @@ Sukima.initSearch = function () {
 
         t = setTimeout(async function () {
             try {
+                const data = await Sukima.get('/api/search/users?q=' + encodeURIComponent(q));
+
+                let html = '';
+
+                if (data.ok && data.users.length > 0) {
+                    html += '<div class="search-section-title">Utilisateurs</div>';
+                    data.users.slice(0, 8).forEach(function (u) {
+                        html += `
+                            <a href="/profile/${Sukima.escapeHtml(u.username)}" class="search-item">
+                                <img class="avatar" src="${Sukima.avatarUrl(u)}" alt="">
+                                <div class="search-item-info">
+                                    <div class="search-item-name">${Sukima.escapeHtml(u.display_name || u.username)}</div>
+                                    <div class="search-item-sub">@${Sukima.escapeHtml(u.username)}</div>
+                                </div>
+                            </a>
+                        `;
+                    });
+                }
+
+                if (!html) {
+                    html = '<div class="search-empty">Aucun résultat</div>';
+                }
+
+                results.innerHTML = html;
+            } catch (e) {
+                results.innerHTML = '<div class="search-empty">Erreur de recherche</div>';
+            }
+        }, 300);
+    });
+};
+
+    function close() {
+        overlay.classList.add('hidden');
+        input.value = '';
+        results.innerHTML = '';
+    }
+
+    openBtn.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+            close();
+        }
+    });
+
+    let t = null;
+    input.addEventListener('input', function () {
+        clearTimeout(t);
+        const q = input.value.trim();
+        if (!q) {
+            results.innerHTML = '';
+            return;
+        }
+
+        t = setTimeout(async function () {
+            try {
                 const [usersRes, groupsRes] = await Promise.all([
                     Sukima.get('/api/search/users?q=' + encodeURIComponent(q)),
                     Sukima.get('/api/groups?search=' + encodeURIComponent(q))
