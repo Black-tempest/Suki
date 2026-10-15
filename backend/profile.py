@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from database import execute, fetch_one, fetch_all, get_user_by_id, get_user_by_username
+from database import execute, fetch_one, fetch_all, get_user_by_id, get_user_by_username, count_friends
 from utils import clean_text, now_ms, log
 from auth import get_current_user
 
@@ -30,21 +30,24 @@ def enrich_profile(u, current_uid=None):
     posts = fetch_one("SELECT COUNT(*) AS c FROM posts WHERE user_id = ?", (u["id"],))
     p["posts_count"] = posts["c"] if posts else 0
 
-    followers = fetch_one("SELECT COUNT(*) AS c FROM follows WHERE following_id = ?", (u["id"],))
-    p["followers_count"] = followers["c"] if followers else 0
+    friends_count = count_friends(u["id"])
+    p["friends_count"] = friends_count
+    p["followers_count"] = friends_count
 
     following = fetch_one("SELECT COUNT(*) AS c FROM follows WHERE follower_id = ?", (u["id"],))
     p["following_count"] = following["c"] if following else 0
 
     if current_uid:
-        is_following = fetch_one(
+        is_friend = fetch_one(
             "SELECT 1 FROM follows WHERE follower_id = ? AND following_id = ?",
             (current_uid, u["id"])
         )
-        p["is_following"] = bool(is_following)
+        p["is_following"] = bool(is_friend)
+        p["is_friend"] = bool(is_friend)
         p["is_me"] = (current_uid == u["id"])
     else:
         p["is_following"] = False
+        p["is_friend"] = False
         p["is_me"] = False
 
     return p
@@ -121,14 +124,14 @@ def route_follow(user_id):
         execute("""
             INSERT INTO notifications (user_id, type, ref_id, text, is_read, created_at)
             VALUES (?, 'follow', ?, ?, 0, ?)
-        """, (user_id, user["id"], user["username"] + " started following you", now_ms()))
+        """, (user_id, user["id"], user["username"] + " a commencé à te suivre", now_ms()))
 
-    count = fetch_one("SELECT COUNT(*) AS c FROM follows WHERE following_id = ?", (user_id,))
+    count = count_friends(user_id)
 
     return jsonify({
         "ok": True,
         "following": following,
-        "followers_count": count["c"] if count else 0
+        "friends_count": count
     })
 
 
