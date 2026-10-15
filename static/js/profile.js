@@ -37,8 +37,8 @@ function verifiedBadgeHtml(verified, size) {
 
 function getFollowButtonLabel() {
     if (!friendStatus) return 'Ajouter en ami';
-    if (friendStatus.is_friend) return 'Ami(e)';
-    if (friendStatus.pending_sent) return 'Demande envoyée';
+    if (friendStatus.is_friend) return 'Retirer des amis';
+    if (friendStatus.pending_sent) return 'En attente...';
     if (friendStatus.pending_received) return 'Répondre';
     return 'Ajouter en ami';
 }
@@ -133,6 +133,14 @@ function renderProfile(profile) {
             followBtn.classList.remove('hidden');
             const span = followBtn.querySelector('span');
             if (span) span.textContent = getFollowButtonLabel();
+
+            if (friendStatus && friendStatus.is_friend) {
+                followBtn.classList.remove('suk-btn-primary');
+                followBtn.classList.add('suk-btn-ghost');
+            } else {
+                followBtn.classList.remove('suk-btn-ghost');
+                followBtn.classList.add('suk-btn-primary');
+            }
         }
     }
 }
@@ -463,8 +471,9 @@ async function sendReaction(postId, card, emoji) {
             }
         }
     } catch (e) {}
-                   }
+}
 
+        
 
 function attachPostHandlers() {
     document.querySelectorAll('#profile-posts .post-card').forEach(function (card) {
@@ -566,25 +575,31 @@ function initFollowButton() {
     btn.addEventListener('click', async function () {
         if (!profileUser) return;
 
+        const span = btn.querySelector('span');
+
+        // Cas 1 : Déjà ami → proposer de retirer
         if (friendStatus && friendStatus.is_friend) {
             if (!confirm('Retirer ' + (profileUser.display_name || profileUser.username) + ' de tes amis ?')) return;
             try {
                 const res = await Sukima.del('/api/friends/' + profileUser.id);
                 if (res.ok) {
                     friendStatus.is_friend = false;
-                    const span = btn.querySelector('span');
                     if (span) span.textContent = 'Ajouter en ami';
+                    btn.classList.remove('suk-btn-ghost');
+                    btn.classList.add('suk-btn-primary');
                     showToast('Ami(e) retiré(e)', 'success');
                 }
             } catch (e) {}
             return;
         }
 
+        // Cas 2 : Demande déjà envoyée → info
         if (friendStatus && friendStatus.pending_sent) {
-            showToast('Demande déjà envoyée', 'info');
+            showToast('Demande déjà envoyée, en attente de confirmation', 'info');
             return;
         }
 
+        // Cas 3 : Demande reçue → proposer d'accepter
         if (friendStatus && friendStatus.pending_received) {
             if (!confirm('Accepter la demande d\'ami de ' + (profileUser.display_name || profileUser.username) + ' ?')) return;
             try {
@@ -592,22 +607,26 @@ function initFollowButton() {
                 if (res.ok) {
                     friendStatus.is_friend = true;
                     friendStatus.pending_received = false;
-                    const span = btn.querySelector('span');
-                    if (span) span.textContent = 'Ami(e)';
+                    if (span) span.textContent = 'Retirer des amis';
+                    btn.classList.remove('suk-btn-primary');
+                    btn.classList.add('suk-btn-ghost');
                     showToast('Vous êtes maintenant ami(e)s', 'success');
+                    loadProfile();
                 }
             } catch (e) {}
             return;
         }
 
+        // Cas 4 : Rien → envoyer une demande
         btn.disabled = true;
         try {
             const res = await Sukima.post('/api/friends/request/' + profileUser.id);
             if (res.ok) {
                 friendStatus = { is_friend: false, pending_sent: true, pending_received: false, request_id: null };
-                const span = btn.querySelector('span');
-                if (span) span.textContent = 'Demande envoyée';
-                showToast('Demande envoyée', 'success');
+                if (span) span.textContent = 'En attente...';
+                btn.classList.remove('suk-btn-primary');
+                btn.classList.add('suk-btn-ghost');
+                showToast('Demande d\'ami envoyée', 'success');
             } else {
                 showToast(res.error || 'Erreur', 'error');
             }
