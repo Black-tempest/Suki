@@ -118,6 +118,7 @@ def init():
                 bio TEXT DEFAULT '',
                 location TEXT,
                 verified INTEGER DEFAULT 0,
+                relation_mode TEXT DEFAULT 'friends',
                 created_at INTEGER
             )
         """)
@@ -144,6 +145,18 @@ def init():
                 PRIMARY KEY (follower_id, following_id),
                 FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS friend_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                from_user INTEGER NOT NULL,
+                to_user INTEGER NOT NULL,
+                status TEXT DEFAULT 'pending',
+                created_at INTEGER,
+                FOREIGN KEY (from_user) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (to_user) REFERENCES users(id) ON DELETE CASCADE
             )
         """)
 
@@ -322,6 +335,7 @@ def init():
         _safe_alter(cur, "users", "cover", "TEXT")
         _safe_alter(cur, "users", "location", "TEXT")
         _safe_alter(cur, "users", "verified", "INTEGER DEFAULT 0")
+        _safe_alter(cur, "users", "relation_mode", "TEXT DEFAULT 'friends'")
         _safe_alter(cur, "posts", "media_url", "TEXT")
         _safe_alter(cur, "posts", "media_type", "TEXT")
         _safe_alter(cur, "post_likes", "reaction", "TEXT DEFAULT '❤️'")
@@ -414,7 +428,7 @@ def create_user(username, email, password_hash, display_name):
 
 
 def update_user(uid, fields):
-    allowed = ["display_name", "avatar", "cover", "bio", "location", "password_hash", "verified"]
+    allowed = ["display_name", "avatar", "cover", "bio", "location", "password_hash", "verified", "relation_mode"]
     sets = []
     values = []
     for k, v in fields.items():
@@ -546,7 +560,6 @@ def delete_expired_password_resets():
     execute("DELETE FROM password_resets WHERE expires_at < ? OR used = 1", (now_ms(),))
 
 
-
 # ============================================================
 # GROUPES — helpers
 # ============================================================
@@ -673,4 +686,102 @@ def delete_join_request(group_id, user_id):
     execute(
         "DELETE FROM group_join_requests WHERE group_id = ? AND user_id = ?",
         (group_id, user_id)
-                       )
+    )
+
+
+# ============================================================
+# AMIS — helpers
+# ============================================================
+
+def create_friend_request(from_user, to_user):
+    existing = get_friend_request(from_user, to_user)
+    if existing:
+        return existing
+    execute("""
+        INSERT INTO friend_requests (from_user, to_user, status, created_at)
+        VALUES (?, ?, 'pending', ?)
+    """, (from_user, to_user, now_ms()))
+
+
+def get_friend_request(from_user, to_user):
+    return fetch_one("""
+        SELECT * FROM friend_requests
+        WHERE ((from_user = ? AND to_user = ?)
+            OR (from_user = ? AND to_user = ?))
+          AND status = 'pending'
+        LIMIT 1
+    """, (from_user, to_user, to_user, from_user))
+
+
+def get_friend_request_by_id(request_id):
+    return fetch_one("SELECT * FROM friend_requests WHERE id = ?", (request_id,))
+
+
+def list_friend_requests_received(user_id):
+    return fetch_all("""
+        SELECT r.id, r.from_user, r.created_at,
+               u.username, u.display_name, u.avatar, u.verified
+        FROM friend_requests r
+        INNER JOIN users u ON u.id = r.from_user
+        WHERE r.to_user = ? AND r.status = 'pending'
+        ORDER BY r.created_at DESC
+    """, (user_id,))
+
+
+def list_friend_requests_sent(user_id):
+    return fetch_all("""
+        SELECT r.id, r.to_user, r.created_at,
+               u.username, u.display_name, u.avatar, u.verified
+        FROM friend_requests r
+        INNER JOIN users u ON u.id = r.to_user
+        WHERE r.from_user = ? AND r.status = 'pending'
+        ORDER BY r.created_at DESC
+    """, (user_id,))
+
+
+def update_friend_request_status(request_id, status):
+    execute(
+        "UPDATE friend_requests SET status = ? WHERE id = ?",
+        (status, request_id)
+    )
+
+
+def delete_friend_request_between(user1, user2):
+    execute("""
+        DELETE FROM friend_requests
+        WHERE (from_user = ? AND to_user = ?)
+           OR (from_user = ? AND to_user = ?)
+    """, (user1, user2, user2, user1))
+
+
+def count_friends(user_id):
+    row = fetch_one("""
+        SELECT COUNT(*) AS c FROM follows
+        WHERE follower_id = ? OR following_id = ?
+    """, (user_id, user_id))
+    return row["c"] if row else 0
+
+
+def list_friends(user_id):
+    return fetch_all("""
+        SELECT u.* FROM users u
+        WHERE u.id IN (
+            SELECT CASE
+                WHEN follower_id = ? THEN following_id
+                ELSE follower_id
+            END AS friend_id
+            FROM follows
+            WHERE follower_id = ? OR following_id = ?
+        )
+        AND u.id != ?
+        ORDER BY u.display_name ASC
+    """, (user_id, user_id, user_id, user_id))
+
+
+def are_friends(user1, user2):
+    row = fetch_one("""
+        SELECT 1 FROM follows
+        WHERE follower_id = ? AND following_id = ?
+        LIMIT 1
+    """, (user1, user2))
+    return bool(row)
