@@ -2,7 +2,7 @@ function gdVBadge(v, size) {
     if (!v) return '';
     return '<span class="suk-verified-inline' + (size ? ' ' + size : '') + '">' +
         '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
-        '<path fill="#ffb700" d="M12 2 L14 8.5 L20.7 7 L16 12 L20.7 17 L14 15.5 L12 22 L10 15.5 L3.3 17 L8 12 L3.3 7 L10 8.5 Z"/></svg></span>';
+        '<path fill="#ffb700" d="M12 1 L14 9 L21.5 6.5 L16 12 L21.5 17.5 L14 15 L12 23 L10 15 L2.5 17.5 L8 12 L2.5 6.5 L10 9 Z"/></svg></span>';
 }
 
 var GD_ICON_CAM = '<svg viewBox="0 0 24 24"><path d="M4 7 H7 L9 5 H15 L17 7 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
