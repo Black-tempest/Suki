@@ -74,7 +74,7 @@ async function checkWhoAmI() {
 
         if (!data.ok || !data.is_owner_account) {
             document.querySelector('.admin-page').innerHTML =
-                '<div class="admin-empty" style="padding:80px 20px;font-size:16px">🚫 Accès refusé. Tu n\'es pas le propriétaire.</div>';
+                '<div class="admin-empty" style="padding:80px 20px;font-size:16px">Accès refusé. Tu n\'es pas le propriétaire.</div>';
             return false;
         }
 
@@ -144,12 +144,17 @@ function userRowHtml(u) {
     const verified = u.verified == 1;
 
     const verifiedBadge = verified
-        ? '<span class="admin-badge-verified"><svg viewBox="0 0 24 24" fill="white"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/></svg></span>'
+        ? '<span class="admin-badge-verified">' +
+            '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
+            '<path fill="#ffb700" d="M12 1 L14 9 L21.5 6.5 L16 12 L21.5 17.5 L14 15 L12 23 L10 15 L2.5 17.5 L8 12 L2.5 6.5 L10 9 Z"/>' +
+            '</svg></span>'
         : '';
 
     const verifyBtn = verified
-        ? '<button class="admin-btn admin-btn-unverify" data-action="unverify" data-id="' + u.id + '">✕ Retirer</button>'
-        : '<button class="admin-btn admin-btn-verify" data-action="verify" data-id="' + u.id + '">✵ Vérifier</button>';
+        ? '<button class="admin-btn admin-btn-unverify" data-action="unverify" data-id="' + u.id + '">Retirer</button>'
+        : '<button class="admin-btn admin-btn-verify" data-action="verify" data-id="' + u.id + '">Vérifier</button>';
+
+    const revokeBtnSvg = '<svg viewBox="0 0 24 24"><path d="M9 21 H4 V3 H9"/><path d="M16 17 L21 12 L16 7"/><path d="M21 12 H9"/></svg>';
 
     return `
         <div class="admin-user" data-user-id="${u.id}">
@@ -162,7 +167,7 @@ function userRowHtml(u) {
             </div>
             <div class="admin-user-actions">
                 ${verifyBtn}
-                <button class="admin-btn admin-btn-revoke" data-action="revoke" data-id="${u.id}">🔌</button>
+                <button class="admin-btn admin-btn-revoke" data-action="revoke" data-id="${u.id}" title="Déconnecter les sessions">${revokeBtnSvg}</button>
             </div>
         </div>
     `;
@@ -177,6 +182,7 @@ function attachUserHandlers() {
             if (action === 'verify' || action === 'unverify') {
                 const verify = action === 'verify';
                 btn.disabled = true;
+                const oldText = btn.textContent;
                 btn.textContent = '...';
 
                 try {
@@ -186,16 +192,18 @@ function attachUserHandlers() {
                     });
 
                     if (res.ok) {
-                        showToast(verify ? 'Utilisateur vérifié ✵' : 'Vérification retirée', 'success');
+                        showToast(verify ? 'Utilisateur vérifié' : 'Vérification retirée', 'success');
                         loadUsers(document.getElementById('admin-search').value.trim());
                         loadStats();
                     } else {
                         showToast(res.error || 'Erreur', 'error');
                         btn.disabled = false;
+                        btn.textContent = oldText;
                     }
                 } catch (e) {
                     showToast('Erreur réseau', 'error');
                     btn.disabled = false;
+                    btn.textContent = oldText;
                 }
             }
 
