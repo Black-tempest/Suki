@@ -145,6 +145,8 @@ Sukima.notifIcon = function (type) {
     if (type === 'like') return '❤️';
     if (type === 'comment') return '💬';
     if (type === 'follow') return '👤';
+    if (type === 'friend_request') return '👥';
+    if (type === 'friend_accepted') return '✅';
     if (type === 'message') return '✉️';
     if (type === 'group') return '👥';
     if (type === 'mention') return '📣';
@@ -259,6 +261,7 @@ Sukima.initLogout = function () {
         window.location.href = '/';
     });
 };
+
 
 Sukima.initSearch = function () {
     const openBtn = document.getElementById('nav-search-btn');
@@ -375,7 +378,7 @@ Sukima.initNotifications = function () {
                 return '' +
                     '<div class="notif-item" data-id="' + n.id + '" data-type="' + (n.type || '') + '" data-ref="' + (n.ref_id || '') + '" ' +
                     'style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;gap:12px;align-items:flex-start;' + unread + '">' +
-                        '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--primary-2);">' + icon + '</div>' +
+                        '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--primary-2);font-size:20px;">' + icon + '</div>' +
                         '<div style="flex:1;min-width:0;">' +
                             '<div style="font-size:14px;line-height:1.4;color:var(--text);">' + text + '</div>' +
                             '<div style="font-size:12px;color:var(--text-3);margin-top:4px;">' + when + '</div>' +
@@ -384,17 +387,14 @@ Sukima.initNotifications = function () {
                     '</div>';
             }).join('');
 
-            // Handlers pour accepter/refuser
             listEl.querySelectorAll('.notif-accept-btn').forEach(function (btnA) {
                 btnA.addEventListener('click', async function (e) {
                     e.stopPropagation();
-                    const notifId = btnA.getAttribute('data-notif-id');
                     const fromUser = btnA.getAttribute('data-from');
                     btnA.disabled = true;
                     btnA.textContent = '...';
 
                     try {
-                        // Trouver le request_id via /api/friends/status
                         const st = await Sukima.get('/api/friends/status/' + fromUser);
                         if (!st.ok || !st.request_id) {
                             showToast('Demande introuvable', 'error');
@@ -441,7 +441,6 @@ Sukima.initNotifications = function () {
                 });
             });
 
-            // Clic sur une notif (sauf boutons)
             listEl.querySelectorAll('.notif-item').forEach(function (item) {
                 item.addEventListener('click', function (e) {
                     if (e.target.classList.contains('notif-accept-btn') || e.target.classList.contains('notif-reject-btn')) return;
@@ -459,7 +458,6 @@ Sukima.initNotifications = function () {
                 });
             });
 
-            // Auto-mark notifs lues après 2s
             setTimeout(async function () {
                 try {
                     await Sukima.post('/api/notifications/read', {});
@@ -467,73 +465,6 @@ Sukima.initNotifications = function () {
                 } catch (e) {}
             }, 2000);
 
-        } catch (e) {
-            listEl.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#f66;">Erreur de chargement</div>';
-        }
-    }
-
-    function open() {
-        overlay.style.display = 'flex';
-        loadNotifications();
-    }
-
-    function close() {
-        overlay.style.display = 'none';
-    }
-
-    btn.addEventListener('click', open);
-    if (closeBtn) closeBtn.addEventListener('click', close);
-
-    overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) close();
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && overlay.style.display === 'flex') close();
-    });
-
-    if (markAllBtn) {
-        markAllBtn.addEventListener('click', async function () {
-            try {
-                await Sukima.post('/api/notifications/read', {});
-                Sukima.updateNavBadges();
-                loadNotifications();
-            } catch (e) {}
-        });
-    }
-};
-
-            listEl.innerHTML = list.map(function (n) {
-                const unread = !n.is_read ? 'background:rgba(124,92,255,0.10);' : '';
-                const icon = Sukima.notifIcon(n.type);
-                const text = Sukima.escapeHtml(n.text || 'Nouvelle notification');
-                const when = Sukima.timeAgo(n.created_at);
-                return '' +
-                    '<div class="notif-item" data-id="' + n.id + '" data-type="' + (n.type || '') + '" data-ref="' + (n.ref_id || '') + '" ' +
-                    'style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;gap:12px;align-items:flex-start;' + unread + 'cursor:pointer;">' +
-                        '<div style="font-size:22px;line-height:1;flex-shrink:0;">' + icon + '</div>' +
-                        '<div style="flex:1;min-width:0;">' +
-                            '<div style="font-size:14px;line-height:1.4;color:#eaeaf2;">' + text + '</div>' +
-                            '<div style="font-size:12px;color:#888;margin-top:4px;">' + when + '</div>' +
-                        '</div>' +
-                    '</div>';
-            }).join('');
-
-            listEl.querySelectorAll('.notif-item').forEach(function (item) {
-                item.addEventListener('click', function () {
-                    const type = item.getAttribute('data-type');
-                    const ref = item.getAttribute('data-ref');
-                    if (type === 'follow' && ref) {
-                        window.location.href = '/profile/' + ref;
-                    } else if ((type === 'like' || type === 'comment' || type === 'mention') && ref) {
-                        window.location.href = '/posts#' + ref;
-                    } else if (type === 'message') {
-                        window.location.href = '/chat';
-                    } else if (type === 'group' && ref) {
-                        window.location.href = '/groups/' + ref;
-                    }
-                });
-            });
         } catch (e) {
             listEl.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#f66;">Erreur de chargement</div>';
         }
