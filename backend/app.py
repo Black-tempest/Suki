@@ -17,6 +17,7 @@ from profile import profile
 from uploads import uploads
 from stories import stories
 from admin import admin
+from friends import friends_bp
 from sockets import socketio
 
 
