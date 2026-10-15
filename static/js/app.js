@@ -351,9 +351,157 @@ Sukima.initNotifications = function () {
             const list = (data && data.notifications) ? data.notifications : [];
 
             if (!list.length) {
-                listEl.innerHTML = '<div style="padding:60px 20px;text-align:center;color:#888;">🔔<br><br>Aucune notification</div>';
+                listEl.innerHTML = '<div style="padding:60px 20px;text-align:center;color:#888;">Aucune notification</div>';
                 return;
             }
+
+            listEl.innerHTML = list.map(function (n) {
+                const unread = !n.is_read ? 'background:rgba(124,92,255,0.10);' : '';
+                const icon = Sukima.notifIcon(n.type);
+                const text = Sukima.escapeHtml(n.text || 'Nouvelle notification');
+                const when = Sukima.timeAgo(n.created_at);
+
+                let actionsHtml = '';
+                if (n.type === 'friend_request' && n.ref_id) {
+                    actionsHtml =
+                        '<div style="display:flex;gap:8px;margin-top:10px;">' +
+                            '<button class="notif-accept-btn" data-notif-id="' + n.id + '" data-from="' + n.ref_id + '" ' +
+                            'style="flex:1;padding:8px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c5cff,#00d9ff);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">Accepter</button>' +
+                            '<button class="notif-reject-btn" data-notif-id="' + n.id + '" data-from="' + n.ref_id + '" ' +
+                            'style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,77,109,0.3);background:rgba(255,77,109,0.1);color:#ff8095;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">Refuser</button>' +
+                        '</div>';
+                }
+
+                return '' +
+                    '<div class="notif-item" data-id="' + n.id + '" data-type="' + (n.type || '') + '" data-ref="' + (n.ref_id || '') + '" ' +
+                    'style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;gap:12px;align-items:flex-start;' + unread + '">' +
+                        '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--primary-2);">' + icon + '</div>' +
+                        '<div style="flex:1;min-width:0;">' +
+                            '<div style="font-size:14px;line-height:1.4;color:var(--text);">' + text + '</div>' +
+                            '<div style="font-size:12px;color:var(--text-3);margin-top:4px;">' + when + '</div>' +
+                            actionsHtml +
+                        '</div>' +
+                    '</div>';
+            }).join('');
+
+            // Handlers pour accepter/refuser
+            listEl.querySelectorAll('.notif-accept-btn').forEach(function (btnA) {
+                btnA.addEventListener('click', async function (e) {
+                    e.stopPropagation();
+                    const notifId = btnA.getAttribute('data-notif-id');
+                    const fromUser = btnA.getAttribute('data-from');
+                    btnA.disabled = true;
+                    btnA.textContent = '...';
+
+                    try {
+                        // Trouver le request_id via /api/friends/status
+                        const st = await Sukima.get('/api/friends/status/' + fromUser);
+                        if (!st.ok || !st.request_id) {
+                            showToast('Demande introuvable', 'error');
+                            return;
+                        }
+                        const res = await Sukima.post('/api/friends/request/' + st.request_id + '/accept');
+                        if (res.ok) {
+                            showToast('Ami(e) ajouté(e)', 'success');
+                            loadNotifications();
+                            Sukima.updateNavBadges();
+                        } else {
+                            showToast(res.error || 'Erreur', 'error');
+                        }
+                    } catch (e) {
+                        showToast('Erreur réseau', 'error');
+                    }
+                });
+            });
+
+            listEl.querySelectorAll('.notif-reject-btn').forEach(function (btnR) {
+                btnR.addEventListener('click', async function (e) {
+                    e.stopPropagation();
+                    const fromUser = btnR.getAttribute('data-from');
+                    btnR.disabled = true;
+                    btnR.textContent = '...';
+
+                    try {
+                        const st = await Sukima.get('/api/friends/status/' + fromUser);
+                        if (!st.ok || !st.request_id) {
+                            showToast('Demande introuvable', 'error');
+                            return;
+                        }
+                        const res = await Sukima.post('/api/friends/request/' + st.request_id + '/reject');
+                        if (res.ok) {
+                            showToast('Demande refusée', 'success');
+                            loadNotifications();
+                            Sukima.updateNavBadges();
+                        } else {
+                            showToast(res.error || 'Erreur', 'error');
+                        }
+                    } catch (e) {
+                        showToast('Erreur réseau', 'error');
+                    }
+                });
+            });
+
+            // Clic sur une notif (sauf boutons)
+            listEl.querySelectorAll('.notif-item').forEach(function (item) {
+                item.addEventListener('click', function (e) {
+                    if (e.target.classList.contains('notif-accept-btn') || e.target.classList.contains('notif-reject-btn')) return;
+                    const type = item.getAttribute('data-type');
+                    const ref = item.getAttribute('data-ref');
+                    if ((type === 'follow' || type === 'friend_request' || type === 'friend_accepted') && ref) {
+                        window.location.href = '/profile/' + ref;
+                    } else if ((type === 'like' || type === 'comment' || type === 'mention') && ref) {
+                        window.location.href = '/posts#' + ref;
+                    } else if (type === 'message') {
+                        window.location.href = '/chat';
+                    } else if (type === 'group' && ref) {
+                        window.location.href = '/groups/' + ref;
+                    }
+                });
+            });
+
+            // Auto-mark notifs lues après 2s
+            setTimeout(async function () {
+                try {
+                    await Sukima.post('/api/notifications/read', {});
+                    Sukima.updateNavBadges();
+                } catch (e) {}
+            }, 2000);
+
+        } catch (e) {
+            listEl.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#f66;">Erreur de chargement</div>';
+        }
+    }
+
+    function open() {
+        overlay.style.display = 'flex';
+        loadNotifications();
+    }
+
+    function close() {
+        overlay.style.display = 'none';
+    }
+
+    btn.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && overlay.style.display === 'flex') close();
+    });
+
+    if (markAllBtn) {
+        markAllBtn.addEventListener('click', async function () {
+            try {
+                await Sukima.post('/api/notifications/read', {});
+                Sukima.updateNavBadges();
+                loadNotifications();
+            } catch (e) {}
+        });
+    }
+};
 
             listEl.innerHTML = list.map(function (n) {
                 const unread = !n.is_read ? 'background:rgba(124,92,255,0.10);' : '';
