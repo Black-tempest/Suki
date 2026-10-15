@@ -560,6 +560,7 @@ def delete_expired_password_resets():
     execute("DELETE FROM password_resets WHERE expires_at < ? OR used = 1", (now_ms(),))
 
 
+
 # ============================================================
 # GROUPES — helpers
 # ============================================================
@@ -590,11 +591,10 @@ def update_group(group_id, fields):
 
 
 def is_group_member(group_id, user_id):
-    row = fetch_one(
+    return fetch_one(
         "SELECT role FROM group_members WHERE group_id = ? AND user_id = ?",
         (group_id, user_id)
     )
-    return row
 
 
 def is_group_admin(group_id, user_id):
@@ -755,27 +755,20 @@ def delete_friend_request_between(user1, user2):
 
 
 def count_friends(user_id):
-    row = fetch_one("""
-        SELECT COUNT(*) AS c FROM follows
-        WHERE follower_id = ? OR following_id = ?
-    """, (user_id, user_id))
+    row = fetch_one(
+        "SELECT COUNT(*) AS c FROM follows WHERE follower_id = ?",
+        (user_id,)
+    )
     return row["c"] if row else 0
 
 
 def list_friends(user_id):
     return fetch_all("""
         SELECT u.* FROM users u
-        WHERE u.id IN (
-            SELECT CASE
-                WHEN follower_id = ? THEN following_id
-                ELSE follower_id
-            END AS friend_id
-            FROM follows
-            WHERE follower_id = ? OR following_id = ?
-        )
-        AND u.id != ?
+        INNER JOIN follows f ON f.following_id = u.id
+        WHERE f.follower_id = ?
         ORDER BY u.display_name ASC
-    """, (user_id, user_id, user_id, user_id))
+    """, (user_id,))
 
 
 def are_friends(user1, user2):
@@ -785,3 +778,4 @@ def are_friends(user1, user2):
         LIMIT 1
     """, (user1, user2))
     return bool(row)
+    
