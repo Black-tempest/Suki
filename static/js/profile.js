@@ -463,8 +463,7 @@ async function sendReaction(postId, card, emoji) {
             }
         }
     } catch (e) {}
-            }
-
+                   }
 
 
 function attachPostHandlers() {
@@ -567,7 +566,6 @@ function initFollowButton() {
     btn.addEventListener('click', async function () {
         if (!profileUser) return;
 
-        // Cas 1 : C'est déjà un ami → proposer de retirer
         if (friendStatus && friendStatus.is_friend) {
             if (!confirm('Retirer ' + (profileUser.display_name || profileUser.username) + ' de tes amis ?')) return;
             try {
@@ -582,13 +580,11 @@ function initFollowButton() {
             return;
         }
 
-        // Cas 2 : Demande déjà envoyée → rien à faire
         if (friendStatus && friendStatus.pending_sent) {
             showToast('Demande déjà envoyée', 'info');
             return;
         }
 
-        // Cas 3 : Demande reçue → proposer d'accepter
         if (friendStatus && friendStatus.pending_received) {
             if (!confirm('Accepter la demande d\'ami de ' + (profileUser.display_name || profileUser.username) + ' ?')) return;
             try {
@@ -604,7 +600,6 @@ function initFollowButton() {
             return;
         }
 
-        // Cas 4 : Rien → envoyer une demande
         btn.disabled = true;
         try {
             const res = await Sukima.post('/api/friends/request/' + profileUser.id);
