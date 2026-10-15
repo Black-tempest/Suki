@@ -48,6 +48,7 @@ app.register_blueprint(profile)
 app.register_blueprint(uploads)
 app.register_blueprint(stories)
 app.register_blueprint(admin)
+app.register_blueprint(friends_bp)
 
 
 def session_user():
