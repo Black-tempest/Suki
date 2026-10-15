@@ -3,6 +3,76 @@
 {% block title %}Page introuvable — Sukima{% endblock %}
 
 {% block content %}
+<style>
+.error-page {
+    min-height: calc(100vh - 64px - 64px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    position: relative;
+    overflow: hidden;
+}
+
+.error-blobs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.35; }
+.blob-1 { width: 350px; height: 350px; background: #7c5cff; top: -120px; left: -120px; }
+.blob-2 { width: 300px; height: 300px; background: #00d9ff; bottom: -100px; right: -100px; }
+
+.error-content {
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+}
+
+.error-code {
+    font-size: 120px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -6px;
+    background: linear-gradient(135deg, #7c5cff, #00d9ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 8px 30px rgba(124, 92, 255, 0.3));
+}
+
+.error-content h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.8px;
+    margin: 0 0 10px;
+}
+
+.error-content p {
+    font-size: 15px;
+    color: var(--text-3);
+    line-height: 1.5;
+    margin: 0 0 32px;
+}
+
+.error-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.error-actions .btn {
+    min-width: 160px;
+}
+
+@media (max-width: 500px) {
+    .error-code { font-size: 90px; letter-spacing: -4px; }
+    .error-content h1 { font-size: 22px; }
+    .error-content p { font-size: 14px; }
+    .error-actions .btn { min-width: 140px; flex: 1 1 45%; }
+}
+</style>
+
 <div class="error-page">
     <div class="error-blobs">
         <div class="blob blob-1"></div>
