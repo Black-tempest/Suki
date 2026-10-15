@@ -2,16 +2,58 @@
 {% block title %}Paramètres — Sukima{% endblock %}
 
 {% block content %}
-<div class="settings-page">
+<style>
+.settings-page { max-width: 720px; margin: 0 auto; padding: 16px 12px 80px; }
+.settings-header { padding: 12px 8px 20px; }
+.settings-header h1 { font-size: 26px; font-weight: 700; color: var(--suk-text, var(--text)); margin: 0; }
 
+.settings-section { background: var(--suk-card, var(--bg-1)); border-radius: 14px; margin-bottom: 16px; overflow: hidden; border: 1px solid var(--suk-border, var(--border)); }
+.settings-section-title { padding: 14px 16px 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #7c5cff; }
+
+.settings-item { display: flex; align-items: center; padding: 14px 16px; gap: 14px; border-top: 1px solid var(--suk-border, var(--border)); text-decoration: none; color: inherit; cursor: pointer; transition: background 0.15s; background: transparent; border-left: none; border-right: none; border-bottom: none; width: 100%; text-align: left; font-family: inherit; font-size: inherit; }
+.settings-item:hover, .settings-item:active { background: rgba(124, 92, 255, 0.06); }
+.settings-item-static { cursor: default; }
+
+.settings-icon { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--suk-muted, var(--text-3)); }
+.settings-icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.settings-item-content { flex: 1; min-width: 0; }
+.settings-item-label { font-size: 15px; font-weight: 500; color: var(--suk-text, var(--text)); line-height: 1.3; }
+.settings-item-sub { font-size: 12.5px; color: var(--suk-muted, var(--text-3)); margin-top: 2px; line-height: 1.3; }
+.settings-item-value { font-size: 14px; color: var(--suk-muted, var(--text-3)); flex-shrink: 0; }
+.settings-arrow { font-size: 22px; color: var(--suk-muted, var(--text-3)); flex-shrink: 0; line-height: 1; }
+
+.settings-switch { width: 46px; height: 26px; background: var(--suk-switch-bg, var(--bg-2)); border-radius: 13px; position: relative; flex-shrink: 0; transition: background 0.2s; cursor: pointer; }
+.settings-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.settings-switch.on { background: linear-gradient(135deg, #7c5cff, #00d9ff); }
+.settings-switch.on::after { transform: translateX(20px); }
+
+.settings-btn-danger { display: block; width: 100%; padding: 14px; background: transparent; border: none; border-top: 1px solid var(--suk-border, var(--border)); color: var(--suk-text, var(--text)); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; font-family: inherit; }
+.settings-btn-danger:hover, .settings-btn-danger:active { background: rgba(124, 92, 255, 0.08); }
+.settings-btn-danger-red { display: block; width: 100%; padding: 14px; background: transparent; border: none; border-top: 1px solid var(--suk-border, var(--border)); color: #ff5555; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; font-family: inherit; }
+.settings-btn-danger-red:hover, .settings-btn-danger-red:active { background: rgba(255, 85, 85, 0.08); }
+
+.settings-footer { text-align: center; padding: 30px 0 20px; font-size: 12px; color: var(--suk-muted, var(--text-3)); line-height: 1.6; }
+
+.rules-block { padding: 4px 16px 18px; }
+.rules-intro { font-size: 13px; color: var(--suk-muted, var(--text-3)); line-height: 1.5; margin: 0 0 14px; }
+.rules-item { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--suk-border, var(--border)); }
+.rules-icon { font-size: 22px; flex-shrink: 0; width: 26px; text-align: center; line-height: 1.2; }
+.rules-title { font-size: 14px; font-weight: 600; color: var(--suk-text, var(--text)); margin-bottom: 3px; }
+.rules-text { font-size: 12.5px; color: var(--suk-muted, var(--text-3)); line-height: 1.5; }
+.rules-note { margin-top: 14px; padding: 12px 14px; background: rgba(255, 85, 85, 0.08); border-left: 3px solid #ff5555; border-radius: 8px; font-size: 12.5px; color: var(--suk-text, var(--text)); line-height: 1.5; }
+    </style>
+    <div class="settings-page">
     <div class="settings-header">
-        <h1>⚙️ Paramètres</h1>
+        <h1>Paramètres</h1>
     </div>
 
     <div class="settings-section hidden" id="admin-section">
         <div class="settings-section-title">Administration</div>
         <a href="/admin" class="settings-item">
-            <span class="settings-icon">🛡️</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V12 c0 5 -3.5 8.5 -8 10 c-4.5 -1.5 -8 -5 -8 -10 V5 Z"/><path d="M9 12 L11 14 L15 10"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Panneau Admin</div>
                 <div class="settings-item-sub">Accès réservé au propriétaire</div>
@@ -22,9 +64,10 @@
 
     <div class="settings-section">
         <div class="settings-section-title">Apparence</div>
-
         <div class="settings-item" data-toggle="darkmode">
-            <span class="settings-icon">🌙</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><path d="M21 12.8 A9 9 0 1 1 11.2 3 A7 7 0 0 0 21 12.8 Z"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Thème sombre</div>
                 <div class="settings-item-sub" id="theme-sub">Activé</div>
@@ -37,7 +80,9 @@
         <div class="settings-section-title">Compte</div>
 
         <a href="/profile" class="settings-item">
-            <span class="settings-icon">👤</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20 c0 -4 3.5 -6 7.5 -6 s7.5 2 7.5 6"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Profil</div>
                 <div class="settings-item-sub">Avatar, nom, bio</div>
@@ -46,7 +91,9 @@
         </a>
 
         <div class="settings-item" data-panel="account">
-            <span class="settings-icon">📧</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7 L12 13 L21 7"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Compte et email</div>
                 <div class="settings-item-sub">Email, nom d'utilisateur</div>
@@ -55,7 +102,9 @@
         </div>
 
         <div class="settings-item" data-panel="password">
-            <span class="settings-icon">🔑</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Mot de passe</div>
                 <div class="settings-item-sub">Changer mon mot de passe</div>
@@ -64,7 +113,9 @@
         </div>
 
         <div class="settings-item" data-panel="sessions">
-            <span class="settings-icon">🔒</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="14" rx="2"/><path d="M8 20 H16"/><path d="M12 18 V20"/><path d="M9 9 L12 12 L15 9"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Sécurité</div>
                 <div class="settings-item-sub">Sessions actives, connexions</div>
@@ -77,7 +128,9 @@
         <div class="settings-section-title">Notifications</div>
 
         <div class="settings-item" data-toggle="push">
-            <span class="settings-icon">🔔</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><path d="M6 10 a6 6 0 0 1 12 0 v4 l2 3 H4 l2 -3 Z"/><path d="M10 19 a2 2 0 0 0 4 0"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Notifications push</div>
                 <div class="settings-item-sub">Recevoir des alertes</div>
@@ -86,7 +139,9 @@
         </div>
 
         <div class="settings-item" data-toggle="sound">
-            <span class="settings-icon">🔊</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><path d="M11 5 L6 9 H2 V15 H6 L11 19 Z"/><path d="M15.5 8.5 a5 5 0 0 1 0 7"/><path d="M18.5 5.5 a9 9 0 0 1 0 13"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Sons</div>
                 <div class="settings-item-sub">Sons de notification</div>
@@ -95,7 +150,9 @@
         </div>
 
         <div class="settings-item" data-toggle="vibrate">
-            <span class="settings-icon">📳</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M3 8 V16"/><path d="M21 8 V16"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Vibration</div>
                 <div class="settings-item-sub">Vibrer à chaque notification</div>
@@ -108,16 +165,20 @@
         <div class="settings-section-title">Confidentialité</div>
 
         <div class="settings-item" data-toggle="private">
-            <span class="settings-icon">🔐</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10"/><circle cx="12" cy="15" r="1"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Compte privé</div>
-                <div class="settings-item-sub">Seuls mes abonnés voient mes posts</div>
+                <div class="settings-item-sub">Seuls mes amis voient mes stories</div>
             </div>
             <div class="settings-switch" id="switch-private"></div>
         </div>
 
         <div class="settings-item" data-toggle="show_activity">
-            <span class="settings-icon">👀</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><path d="M2 12 s4 -7 10 -7 s10 7 10 7 s-4 7 -10 7 s-10 -7 -10 -7 Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Afficher mon activité</div>
                 <div class="settings-item-sub">Statut "en ligne" visible</div>
@@ -130,7 +191,9 @@
         <div class="settings-section-title">Stockage et données</div>
 
         <div class="settings-item" id="clear-cache-btn">
-            <span class="settings-icon">🗑️</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><path d="M3 6 H21"/><path d="M8 6 V4 H16 V6"/><path d="M6 6 L7 20 H17 L18 6"/><path d="M10 10 V17"/><path d="M14 10 V17"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Vider le cache</div>
                 <div class="settings-item-sub" id="cache-size">Calcul en cours…</div>
@@ -140,131 +203,37 @@
 
     <div class="settings-section">
         <div class="settings-section-title">Règles de la communauté</div>
-
         <div class="rules-block">
             <p class="rules-intro">Sukima est un espace de respect et de bienveillance. En utilisant l'application, tu acceptes les règles suivantes :</p>
-
-            <div class="rules-item">
-                <span class="rules-icon">🚫</span>
-                <div>
-                    <div class="rules-title">Harcèlement interdit</div>
-                    <div class="rules-text">Aucune forme de harcèlement, menace, intimidation ou insulte envers un autre utilisateur. Cela entraîne une suspension immédiate et définitive.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🤝</span>
-                <div>
-                    <div class="rules-title">Respect obligatoire</div>
-                    <div class="rules-text">Traite tout le monde avec respect. Pas de clash, pas de provocation gratuite, pas de discours haineux (racisme, sexisme, homophobie, religion, origine…).</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">⚖️</span>
-                <div>
-                    <div class="rules-title">Pas d'activités illégales</div>
-                    <div class="rules-text">Aucun contenu illégal, violent, pornographique, lié au trafic, à la drogue, aux armes ou à toute activité interdite par la loi.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">💻</span>
-                <div>
-                    <div class="rules-title">Pas de piratage</div>
-                    <div class="rules-text">Toute tentative de hacking, phishing, spam, faux comptes, scripts malveillants ou exploitation de failles est strictement interdite. Bannissement définitif sans avertissement.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🔒</span>
-                <div>
-                    <div class="rules-title">Vie privée respectée</div>
-                    <div class="rules-text">Ne partage jamais les données personnelles d'autrui (photos, adresse, numéro, conversations) sans son accord explicite.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">©️</span>
-                <div>
-                    <div class="rules-title">Contenu original</div>
-                    <div class="rules-text">Ne publie pas de contenu qui ne t'appartient pas sans autorisation (musique, vidéos, images protégées).</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🧒</span>
-                <div>
-                    <div class="rules-title">Protection des mineurs</div>
-                    <div class="rules-text">Tout contenu mettant en danger des mineurs sera signalé et supprimé, et l'auteur banni définitivement.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🚨</span>
-                <div>
-                    <div class="rules-title">Signalement</div>
-                    <div class="rules-text">Si tu vois un contenu qui viole ces règles, signale-le. Chaque signalement est examiné par l'équipe Sukima.</div>
-                </div>
-            </div>
-
-            <div class="rules-note">
-                ⚠️ Le non-respect de ces règles peut entraîner la suppression du contenu, une suspension temporaire ou un bannissement définitif, selon la gravité.
-            </div>
+            <div class="rules-item"><span class="rules-icon">🚫</span><div><div class="rules-title">Harcèlement interdit</div><div class="rules-text">Aucune forme de harcèlement, menace, intimidation ou insulte.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🤝</span><div><div class="rules-title">Respect obligatoire</div><div class="rules-text">Pas de clash, pas de provocation gratuite, pas de discours haineux.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">⚖️</span><div><div class="rules-title">Pas d'activités illégales</div><div class="rules-text">Aucun contenu illégal, violent, pornographique ou lié à des activités interdites.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">💻</span><div><div class="rules-title">Pas de piratage</div><div class="rules-text">Toute tentative de hacking, phishing, spam, faux comptes est interdite.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🔒</span><div><div class="rules-title">Vie privée respectée</div><div class="rules-text">Ne partage jamais les données personnelles d'autrui sans son accord.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">©️</span><div><div class="rules-title">Contenu original</div><div class="rules-text">Ne publie pas de contenu qui ne t'appartient pas sans autorisation.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🧒</span><div><div class="rules-title">Protection des mineurs</div><div class="rules-text">Tout contenu mettant en danger des mineurs sera supprimé et l'auteur banni.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🚨</span><div><div class="rules-title">Signalement</div><div class="rules-text">Si tu vois un contenu qui viole ces règles, signale-le.</div></div></div>
+            <div class="rules-note">⚠️ Le non-respect de ces règles peut entraîner la suppression du contenu, une suspension temporaire ou un bannissement définitif.</div>
         </div>
     </div>
 
     <div class="settings-section">
         <div class="settings-section-title">Politique de confidentialité</div>
-
         <div class="rules-block">
-            <div class="rules-item">
-                <span class="rules-icon">📥</span>
-                <div>
-                    <div class="rules-title">Données collectées</div>
-                    <div class="rules-text">On collecte uniquement : ton nom d'utilisateur, ton email, ton mot de passe (chiffré), ta bio, tes photos et tes publications.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🎯</span>
-                <div>
-                    <div class="rules-title">Utilisation</div>
-                    <div class="rules-text">Tes données servent uniquement à faire fonctionner Sukima. Elles ne sont jamais vendues, ni partagées avec des tiers à des fins commerciales.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🔐</span>
-                <div>
-                    <div class="rules-title">Sécurité</div>
-                    <div class="rules-text">Mot de passe chiffré (PBKDF2-SHA256). Sessions sécurisées par token unique. Aucune donnée sensible n'est exposée publiquement.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">🧹</span>
-                <div>
-                    <div class="rules-title">Ton droit</div>
-                    <div class="rules-text">Tu peux à tout moment modifier ou supprimer tes données depuis ton profil. La suppression du compte efface définitivement tes informations.</div>
-                </div>
-            </div>
-
-            <div class="rules-item">
-                <span class="rules-icon">📅</span>
-                <div>
-                    <div class="rules-title">Durée de conservation</div>
-                    <div class="rules-text">Tes données sont conservées tant que ton compte est actif. En cas de suppression, elles sont effacées sous 30 jours.</div>
-                </div>
-            </div>
+            <div class="rules-item"><span class="rules-icon">📥</span><div><div class="rules-title">Données collectées</div><div class="rules-text">Username, email, mot de passe (chiffré), bio, photos et publications.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🎯</span><div><div class="rules-title">Utilisation</div><div class="rules-text">Tes données servent uniquement à faire fonctionner Sukima.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🔐</span><div><div class="rules-title">Sécurité</div><div class="rules-text">Mot de passe chiffré (PBKDF2-SHA256). Sessions sécurisées par token unique.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">🧹</span><div><div class="rules-title">Ton droit</div><div class="rules-text">Tu peux modifier ou supprimer tes données à tout moment.</div></div></div>
+            <div class="rules-item"><span class="rules-icon">📅</span><div><div class="rules-title">Durée de conservation</div><div class="rules-text">Tes données sont conservées tant que ton compte est actif.</div></div></div>
         </div>
     </div>
 
     <div class="settings-section">
         <div class="settings-section-title">À propos</div>
-
         <div class="settings-item settings-item-static">
-            <span class="settings-icon">📱</span>
+            <span class="settings-icon">
+                <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><circle cx="12" cy="18" r="1"/></svg>
+            </span>
             <div class="settings-item-content">
                 <div class="settings-item-label">Version</div>
             </div>
@@ -273,12 +242,8 @@
     </div>
 
     <div class="settings-section">
-        <button class="settings-btn-danger" id="settings-logout-btn">
-            🚪 Se déconnecter
-        </button>
-        <button class="settings-btn-danger-red" id="settings-delete-btn">
-            ⚠️ Supprimer mon compte
-        </button>
+        <button class="settings-btn-danger" id="settings-logout-btn">Se déconnecter</button>
+        <button class="settings-btn-danger-red" id="settings-delete-btn">Supprimer mon compte</button>
     </div>
 
     <div class="settings-footer">
@@ -287,7 +252,6 @@
     </div>
 </div>
 
-<!-- PANNEAU COMPTE -->
 <div id="panel-account" class="settings-panel hidden">
     <div class="settings-panel-header">
         <button class="settings-panel-back" data-close-panel>‹</button>
@@ -296,18 +260,14 @@
     <div class="settings-panel-body">
         <label class="settings-label">Nom d'utilisateur</label>
         <input type="text" id="acc-username" class="settings-input" readonly>
-
         <label class="settings-label">Nom affiché</label>
         <input type="text" id="acc-display" class="settings-input">
-
         <label class="settings-label">Email</label>
         <input type="email" id="acc-email" class="settings-input">
-
         <button class="settings-save-btn" id="acc-save">Enregistrer</button>
     </div>
 </div>
 
-<!-- PANNEAU MOT DE PASSE -->
 <div id="panel-password" class="settings-panel hidden">
     <div class="settings-panel-header">
         <button class="settings-panel-back" data-close-panel>‹</button>
@@ -316,18 +276,14 @@
     <div class="settings-panel-body">
         <label class="settings-label">Mot de passe actuel</label>
         <input type="password" id="pwd-current" class="settings-input">
-
         <label class="settings-label">Nouveau mot de passe</label>
         <input type="password" id="pwd-new" class="settings-input">
-
         <label class="settings-label">Confirmer</label>
         <input type="password" id="pwd-confirm" class="settings-input">
-
         <button class="settings-save-btn" id="pwd-save">Changer le mot de passe</button>
     </div>
 </div>
 
-<!-- PANNEAU SESSIONS -->
 <div id="panel-sessions" class="settings-panel hidden">
     <div class="settings-panel-header">
         <button class="settings-panel-back" data-close-panel>‹</button>
@@ -340,5 +296,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/settings.js') }}?v=500"></script>
 {% endblock %}
