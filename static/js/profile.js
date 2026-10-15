@@ -3,6 +3,7 @@ let isOwnProfile = false;
 let currentTab = 'posts';
 let activeReactionPicker = null;
 let longPressTimer = null;
+let friendStatus = null;
 
 const REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
 
@@ -34,14 +35,11 @@ function verifiedBadgeHtml(verified, size) {
         '</svg></span>';
 }
 
-function getFollowButtonLabel(profile) {
-    const mode = profile.follow_mode || 'friends';
-    if (mode === 'followers') {
-        return profile.is_following ? 'Suivi' : 'Suivre';
-    }
-    if (profile.is_following) {
-        return profile.friend_status === 'pending' ? 'Demande envoyée' : 'Ami(e)';
-    }
+function getFollowButtonLabel() {
+    if (!friendStatus) return 'Ajouter en ami';
+    if (friendStatus.is_friend) return 'Ami(e)';
+    if (friendStatus.pending_sent) return 'Demande envoyée';
+    if (friendStatus.pending_received) return 'Répondre';
     return 'Ajouter en ami';
 }
 
@@ -62,6 +60,16 @@ function reactionsSummaryHtml(post) {
             <span class="reactions-count">${total}</span>
         </div>
     `;
+}
+
+async function loadFriendStatus() {
+    if (!profileUser || profileUser.is_me) return;
+    try {
+        const data = await Sukima.get('/api/friends/status/' + profileUser.id);
+        if (data.ok) {
+            friendStatus = data;
+        }
+    } catch (e) {}
 }
 
 function renderProfile(profile) {
@@ -124,7 +132,7 @@ function renderProfile(profile) {
         if (followBtn) {
             followBtn.classList.remove('hidden');
             const span = followBtn.querySelector('span');
-            if (span) span.textContent = getFollowButtonLabel(profile);
+            if (span) span.textContent = getFollowButtonLabel();
         }
     }
 }
@@ -141,6 +149,9 @@ async function loadProfile() {
             return;
         }
         profileUser = data.profile;
+        if (!profileUser.is_me) {
+            await loadFriendStatus();
+        }
         renderProfile(profileUser);
         loadProfileFeed();
     } catch (e) {
@@ -232,7 +243,7 @@ async function loadProfileFeed() {
     try {
         const data = await Sukima.get(url);
         if (!data.ok) {
-            container.innerHTML = '<div class="empty-state">❌ Erreur</div>';
+            container.innerHTML = '<div class="empty-state">Erreur</div>';
             return;
         }
         if (data.posts.length === 0) {
@@ -261,7 +272,7 @@ async function loadProfileFeed() {
 
         attachPostHandlers();
     } catch (e) {
-        container.innerHTML = '<div class="empty-state">❌ Erreur réseau</div>';
+        container.innerHTML = '<div class="empty-state">Erreur réseau</div>';
     }
 }
 
@@ -281,7 +292,7 @@ function renderAboutTab(container) {
             <div class="about-row"><span class="about-label">Localisation</span><span class="about-value">${Sukima.escapeHtml(profileUser.location || 'Non spécifié')}</span></div>
             <div class="about-row"><span class="about-label">Membre depuis</span><span class="about-value">${joined}</span></div>
             <div class="about-row"><span class="about-label">Publications</span><span class="about-value">${profileUser.posts_count || 0}</span></div>
-            <div class="about-row"><span class="about-label">Amis / Abonnés</span><span class="about-value">${profileUser.friends_count || profileUser.followers_count || 0}</span></div>
+            <div class="about-row"><span class="about-label">Amis</span><span class="about-value">${profileUser.friends_count || 0}</span></div>
             <div class="about-row"><span class="about-label">Abonnements</span><span class="about-value">${profileUser.following_count || 0}</span></div>
         </div>
     `;
@@ -452,7 +463,9 @@ async function sendReaction(postId, card, emoji) {
             }
         }
     } catch (e) {}
-        }
+            }
+
+
 
 function attachPostHandlers() {
     document.querySelectorAll('#profile-posts .post-card').forEach(function (card) {
@@ -554,25 +567,58 @@ function initFollowButton() {
     btn.addEventListener('click', async function () {
         if (!profileUser) return;
 
+        // Cas 1 : C'est déjà un ami → proposer de retirer
+        if (friendStatus && friendStatus.is_friend) {
+            if (!confirm('Retirer ' + (profileUser.display_name || profileUser.username) + ' de tes amis ?')) return;
+            try {
+                const res = await Sukima.del('/api/friends/' + profileUser.id);
+                if (res.ok) {
+                    friendStatus.is_friend = false;
+                    const span = btn.querySelector('span');
+                    if (span) span.textContent = 'Ajouter en ami';
+                    showToast('Ami(e) retiré(e)', 'success');
+                }
+            } catch (e) {}
+            return;
+        }
+
+        // Cas 2 : Demande déjà envoyée → rien à faire
+        if (friendStatus && friendStatus.pending_sent) {
+            showToast('Demande déjà envoyée', 'info');
+            return;
+        }
+
+        // Cas 3 : Demande reçue → proposer d'accepter
+        if (friendStatus && friendStatus.pending_received) {
+            if (!confirm('Accepter la demande d\'ami de ' + (profileUser.display_name || profileUser.username) + ' ?')) return;
+            try {
+                const res = await Sukima.post('/api/friends/request/' + friendStatus.request_id + '/accept');
+                if (res.ok) {
+                    friendStatus.is_friend = true;
+                    friendStatus.pending_received = false;
+                    const span = btn.querySelector('span');
+                    if (span) span.textContent = 'Ami(e)';
+                    showToast('Vous êtes maintenant ami(e)s', 'success');
+                }
+            } catch (e) {}
+            return;
+        }
+
+        // Cas 4 : Rien → envoyer une demande
         btn.disabled = true;
         try {
-            const res = await Sukima.post('/api/profile/' + profileUser.id + '/follow');
+            const res = await Sukima.post('/api/friends/request/' + profileUser.id);
             if (res.ok) {
-                profileUser.is_following = res.following;
-                profileUser.followers_count = res.followers_count;
-                const statsLine = document.getElementById('profile-stats-line');
-                if (statsLine) statsLine.innerHTML = formatStatsLine(profileUser);
-
+                friendStatus = { is_friend: false, pending_sent: true, pending_received: false, request_id: null };
                 const span = btn.querySelector('span');
-                const mode = profileUser.follow_mode || 'friends';
-
-                if (res.following) {
-                    if (span) span.textContent = (mode === 'followers') ? 'Suivi' : 'Ami(e)';
-                } else {
-                    if (span) span.textContent = (mode === 'followers') ? 'Suivre' : 'Ajouter en ami';
-                }
+                if (span) span.textContent = 'Demande envoyée';
+                showToast('Demande envoyée', 'success');
+            } else {
+                showToast(res.error || 'Erreur', 'error');
             }
-        } catch (e) {}
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        }
         btn.disabled = false;
     });
 }
@@ -620,7 +666,7 @@ function initStoryButton() {
                 });
 
                 if (createRes.ok) {
-                    showToast('Story publiée ✨', 'success');
+                    showToast('Story publiée', 'success');
                 } else {
                     showToast(createRes.error || 'Erreur', 'error');
                 }
@@ -808,13 +854,21 @@ function initFollowersModal() {
     async function showList(type) {
         if (!profileUser) return;
         modal.classList.remove('hidden');
-        title.textContent = type === 'followers' ? 'Amis / Abonnés' : 'Abonnements';
+        title.textContent = type === 'followers' ? 'Amis' : 'Abonnements';
         list.innerHTML = '<div class="loader-small">Chargement...</div>';
 
         try {
-            const url = '/api/profile/' + profileUser.id + '/' + type;
-            const data = await Sukima.get(url);
-            if (!data.ok || data.users.length === 0) {
+            let data;
+            if (type === 'followers') {
+                data = await Sukima.get('/api/friends');
+                if (data.ok && data.friends) {
+                    data.users = data.friends;
+                }
+            } else {
+                data = await Sukima.get('/api/profile/' + profileUser.id + '/following');
+            }
+
+            if (!data.ok || !data.users || data.users.length === 0) {
                 list.innerHTML = '<div class="empty-mini"><div class="empty-mini-icon">👤</div><div>Aucun utilisateur</div></div>';
                 return;
             }
