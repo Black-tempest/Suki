@@ -1,0 +1,429 @@
+let profileUser = null;
+let isOwnProfile = false;
+let currentTab = 'posts';
+let activeReactionPicker = null;
+let longPressTimer = null;
+let friendStatus = null;
+
+const REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
+
+function getUsernameFromUrl() {
+    const parts = window.location.pathname.split('/').filter(Boolean);
+    if (parts.length >= 2 && parts[0] === 'profile') {
+        return parts[1];
+    }
+    return null;
+}
+
+function formatStatsLine(profile) {
+    const friendsCount = profile.friends_count || profile.followers_count || 0;
+    const postsCount = profile.posts_count || 0;
+    let line = '<strong>' + friendsCount + '</strong> ' + (friendsCount === 1 ? 'ami(e)' : 'ami(e)s');
+    line += ' · ';
+    line += '<strong>' + postsCount + '</strong> ' + (postsCount === 1 ? 'publication' : 'publications');
+    return line;
+}
+
+function verifiedBadgeHtml(verified, size) {
+    if (!verified) return '';
+    const cls = 'suk-verified-inline' + (size ? ' ' + size : '');
+    return '<span class="' + cls + '">' +
+        '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
+        '<path fill="#ffb700" d="M12 1 L14 9 L21.5 6.5 L16 12 L21.5 17.5 L14 15 L12 23 L10 15 L2.5 17.5 L8 12 L2.5 6.5 L10 9 Z"/>' +
+        '</svg></span>';
+}
+
+function getFollowButtonLabel() {
+    if (!friendStatus) return 'Ajouter en ami';
+    if (friendStatus.is_friend) return 'Retirer des amis';
+    if (friendStatus.pending_sent) return 'En attente...';
+    if (friendStatus.pending_received) return 'Répondre';
+    return 'Ajouter en ami';
+}
+
+function reactionsSummaryHtml(post) {
+    const reactions = post.reactions || {};
+    const keys = Object.keys(reactions);
+    if (keys.length === 0) return '';
+    const total = keys.reduce(function (sum, k) { return sum + reactions[k]; }, 0);
+    if (total === 0) return '';
+    const sorted = keys.sort(function (a, b) { return reactions[b] - reactions[a]; });
+    const topEmojis = sorted.slice(0, 3).join('');
+    return `
+        <div class="post-reactions-summary">
+            <span class="reactions-emojis">${topEmojis}</span>
+            <span class="reactions-count">${total}</span>
+        </div>
+    `;
+}
+
+async function loadFriendStatus() {
+    if (!profileUser || profileUser.is_me) return;
+    try {
+        const data = await Sukima.get('/api/friends/status/' + profileUser.id);
+        if (data.ok) {
+            friendStatus = data;
+        }
+    } catch (e) {}
+}
+
+function renderProfile(profile) {
+    document.title = (profile.display_name || profile.username) + ' — Sukima';
+
+    const avatar = document.getElementById('profile-avatar');
+    const cover = document.getElementById('profile-cover');
+    const name = document.getElementById('profile-display-name');
+    const bio = document.getElementById('profile-bio');
+    const location = document.getElementById('profile-location');
+    const statsLine = document.getElementById('profile-stats-line');
+    const verifiedBadge = document.getElementById('profile-verified');
+
+    if (avatar) avatar.src = Sukima.avatarUrl(profile);
+    if (name) name.textContent = profile.display_name || profile.username;
+    if (bio) bio.textContent = profile.bio || '';
+    if (location) location.textContent = profile.location || 'Non spécifié';
+    if (statsLine) statsLine.innerHTML = formatStatsLine(profile);
+
+    if (verifiedBadge) {
+        if (profile.verified) {
+            verifiedBadge.innerHTML =
+                '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
+                '<path fill="#ffb700" d="M12 1 L14 9 L21.5 6.5 L16 12 L21.5 17.5 L14 15 L12 23 L10 15 L2.5 17.5 L8 12 L2.5 6.5 L10 9 Z"/>' +
+                '</svg>';
+            verifiedBadge.classList.remove('hidden');
+        } else {
+            verifiedBadge.classList.add('hidden');
+        }
+    }
+
+    if (cover && profile.cover) {
+        cover.style.backgroundImage = 'url(' + profile.cover + ')';
+        cover.style.backgroundSize = 'cover';
+        cover.style.backgroundPosition = 'center';
+    }
+
+    const coverEditBtn = document.getElementById('cover-edit-btn');
+    const avatarEditBtn = document.getElementById('avatar-edit-btn');
+    const storyBtn = document.getElementById('story-add-profile-btn');
+    const editBtn = document.getElementById('edit-profile-btn');
+    const followBtn = document.getElementById('follow-btn');
+    const messageBtn = document.getElementById('message-btn');
+
+    if (profile.is_me) {
+        isOwnProfile = true;
+        if (coverEditBtn) coverEditBtn.classList.remove('hidden');
+        if (avatarEditBtn) avatarEditBtn.classList.remove('hidden');
+        if (storyBtn) storyBtn.classList.remove('hidden');
+        if (editBtn) editBtn.classList.remove('hidden');
+        if (followBtn) followBtn.classList.add('hidden');
+        if (messageBtn) messageBtn.classList.add('hidden');
+    } else {
+        isOwnProfile = false;
+        if (coverEditBtn) coverEditBtn.classList.add('hidden');
+        if (avatarEditBtn) avatarEditBtn.classList.add('hidden');
+        if (storyBtn) storyBtn.classList.add('hidden');
+        if (editBtn) editBtn.classList.add('hidden');
+        if (messageBtn) messageBtn.classList.remove('hidden');
+        if (followBtn) {
+            followBtn.classList.remove('hidden');
+            const span = followBtn.querySelector('span');
+            if (span) span.textContent = getFollowButtonLabel();
+
+            if (friendStatus && friendStatus.is_friend) {
+                followBtn.classList.remove('suk-btn-primary');
+                followBtn.classList.add('suk-btn-ghost');
+            } else {
+                followBtn.classList.remove('suk-btn-ghost');
+                followBtn.classList.add('suk-btn-primary');
+            }
+        }
+    }
+}
+
+async function loadProfile() {
+    const username = getUsernameFromUrl();
+    const url = username ? '/api/profile/' + encodeURIComponent(username) : '/api/profile/me';
+
+    try {
+        const data = await Sukima.get(url);
+        if (!data.ok) {
+            showToast('Profil introuvable', 'error');
+            setTimeout(function () { window.location.href = '/feed'; }, 1500);
+            return;
+        }
+        profileUser = data.profile;
+        if (!profileUser.is_me) {
+            await loadFriendStatus();
+        }
+        renderProfile(profileUser);
+        loadProfileFeed();
+    } catch (e) {
+        showToast('Erreur réseau', 'error');
+    }
+}
+
+function postHtml(post) {
+    const author = post.author || {};
+    const liked = post.liked ? 'liked' : '';
+    const myReaction = post.my_reaction || '';
+    const mainIcon = myReaction || '👍';
+    let mediaHtml = '';
+    if (post.media_url) {
+        if (post.media_type === 'video') {
+            mediaHtml = `<video class="post-media" controls preload="metadata" src="${Sukima.escapeHtml(post.media_url)}"></video>`;
+        } else {
+            mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.media_url)}" alt="">`;
+        }
+    } else if (post.image) {
+        mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.image)}" alt="">`;
+    }
+    const contentHtml = post.content ? `<div class="post-content">${Sukima.escapeHtml(post.content)}</div>` : '';
+
+    return `
+        <div class="post-card" data-post-id="${post.id}">
+            <div class="post-header">
+                <img class="avatar" src="${Sukima.avatarUrl(author)}" alt="">
+                <div class="post-author">
+                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">
+                        ${Sukima.escapeHtml(author.display_name || author.username)}
+                        ${verifiedBadgeHtml(author.verified, 'sm')}
+                    </a>
+                    <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
+                </div>
+            </div>
+            ${contentHtml}
+            ${mediaHtml}
+            ${reactionsSummaryHtml(post)}
+            <div class="post-actions">
+                <button class="post-action reaction-btn ${liked}" data-action="react" data-reaction="${myReaction}">
+                    <span class="reaction-icon">${mainIcon}</span>
+                    <span class="reaction-label">${myReaction ? 'Réagi' : 'Réagir'}</span>
+                </button>
+                <button class="post-action" data-action="comment">
+                    <span>💬</span>
+                    <span>Commenter</span>
+                </button>
+                ${isOwnProfile ? `<button class="post-action post-action-delete" data-action="delete"><span>🗑️</span></button>` : ''}
+            </div>
+            <div class="post-comments hidden" data-comments>
+                <div class="comments-list"></div>
+                <form class="comment-form" data-comment-form>
+                    <input type="text" placeholder="Écrire un commentaire..." maxlength="1000">
+                    <button type="submit" class="btn btn-primary btn-sm">Envoyer</button>
+                </form>
+            </div>
+        </div>
+    `;
+}
+
+async function loadProfileFeed() {
+    const container = document.getElementById('profile-posts');
+    if (!container) return;
+
+    if (currentTab === 'about') {
+        renderAboutTab(container);
+        return;
+    }
+
+    container.innerHTML = '<div class="loader">Chargement...</div>';
+    let url = '/api/posts?author=' + profileUser.id + '&limit=30';
+    if (currentTab === 'photos') url += '&media_type=image';
+    else if (currentTab === 'videos') url += '&media_type=video';
+
+    try {
+        const data = await Sukima.get(url);
+        if (!data.ok) { container.innerHTML = '<div class="empty-state">Erreur</div>'; return; }
+        if (data.posts.length === 0) {
+            const labels = {
+                posts: { icon: '📝', title: 'Aucune publication', sub: isOwnProfile ? 'Publie ton premier post !' : 'Cet utilisateur n\'a rien publié' },
+                photos: { icon: '🖼️', title: 'Aucune photo', sub: isOwnProfile ? 'Publie ta première photo !' : 'Cet utilisateur n\'a aucune photo' },
+                videos: { icon: '🎬', title: 'Aucune vidéo', sub: isOwnProfile ? 'Publie ta première vidéo !' : 'Cet utilisateur n\'a aucune vidéo' }
+            };
+            const l = labels[currentTab] || labels.posts;
+            container.innerHTML = `<div class="empty-state"><div class="empty-icon">${l.icon}</div><div class="empty-title">${l.title}</div><div class="empty-sub">${l.sub}</div></div>`;
+            return;
+        }
+        if (currentTab === 'photos' || currentTab === 'videos') {
+            container.innerHTML = `<div class="profile-media-grid">${data.posts.map(postHtml).join('')}</div>`;
+        } else {
+            container.innerHTML = data.posts.map(postHtml).join('');
+        }
+        attachPostHandlers();
+    } catch (e) {
+        container.innerHTML = '<div class="empty-state">Erreur réseau</div>';
+    }
+}
+
+function renderAboutTab(container) {
+    if (!profileUser) return;
+    const joined = profileUser.created_at ? new Date(profileUser.created_at).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Non spécifié';
+    container.innerHTML = `
+        <div class="about-card">
+            <h3>Informations</h3>
+            <div class="about-row"><span class="about-label">Nom d'utilisateur</span><span class="about-value">@${Sukima.escapeHtml(profileUser.username)}</span></div>
+            <div class="about-row"><span class="about-label">Nom affiché</span><span class="about-value">${Sukima.escapeHtml(profileUser.display_name || profileUser.username)}</span></div>
+            <div class="about-row"><span class="about-label">Bio</span><span class="about-value">${Sukima.escapeHtml(profileUser.bio || 'Aucune bio')}</span></div>
+            <div class="about-row"><span class="about-label">Localisation</span><span class="about-value">${Sukima.escapeHtml(profileUser.location || 'Non spécifié')}</span></div>
+            <div class="about-row"><span class="about-label">Membre depuis</span><span class="about-value">${joined}</span></div>
+            <div class="about-row"><span class="about-label">Publications</span><span class="about-value">${profileUser.posts_count || 0}</span></div>
+            <div class="about-row"><span class="about-label">Amis</span><span class="about-value">${profileUser.friends_count || 0}</span></div>
+            <div class="about-row"><span class="about-label">Abonnements</span><span class="about-value">${profileUser.following_count || 0}</span></div>
+        </div>
+    `;
+}
+
+function initReactionButton(btn, postId, card) {
+    let longPressTriggered = false;
+    let startX, startY, moved = false;
+    function startPress(e) {
+        longPressTriggered = false; moved = false;
+        const point = e.touches ? e.touches[0] : e;
+        startX = point.clientX; startY = point.clientY;
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(function () {
+            if (!moved) { longPressTriggered = true; showReactionPicker(btn, postId, card); }
+        }, 450);
+    }
+    function movePress(e) {
+        if (!startX) return;
+        const point = e.touches ? e.touches[0] : e;
+        const dx = Math.abs(point.clientX - startX);
+        const dy = Math.abs(point.clientY - startY);
+        if (dx > 10 || dy > 10) { moved = true; clearTimeout(longPressTimer); }
+    }
+    function endPress(e) {
+        clearTimeout(longPressTimer);
+        if (!longPressTriggered && !moved) { e.preventDefault(); sendReaction(postId, card, btn.dataset.reaction || '❤️'); }
+        startX = startY = null;
+    }
+    btn.addEventListener('touchstart', startPress, { passive: true });
+    btn.addEventListener('touchmove', movePress, { passive: true });
+    btn.addEventListener('touchend', endPress);
+    btn.addEventListener('touchcancel', function () { clearTimeout(longPressTimer); });
+    btn.addEventListener('mousedown', startPress);
+    btn.addEventListener('mousemove', movePress);
+    btn.addEventListener('mouseup', endPress);
+    btn.addEventListener('mouseleave', function () { clearTimeout(longPressTimer); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); showReactionPicker(btn, postId, card); });
+}
+
+function showReactionPicker(anchorBtn, postId, card) {
+    closeReactionPicker();
+    const picker = document.createElement('div');
+    picker.className = 'reaction-picker';
+    picker.innerHTML = REACTIONS.map(function (r) { return `<button class="reaction-option" data-emoji="${r}">${r}</button>`; }).join('');
+    document.body.appendChild(picker);
+    const rect = anchorBtn.getBoundingClientRect();
+    const pickerRect = picker.getBoundingClientRect();
+    let left = rect.left + (rect.width / 2) - (pickerRect.width / 2);
+    let top = rect.top - pickerRect.height - 10;
+    if (left < 8) left = 8;
+    if (left + pickerRect.width > window.innerWidth - 8) left = window.innerWidth - pickerRect.width - 8;
+    if (top < 8) top = rect.bottom + 10;
+    picker.style.left = left + 'px';
+    picker.style.top = top + 'px';
+    picker.querySelectorAll('.reaction-option').forEach(function (opt) {
+        opt.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            sendReaction(postId, card, opt.getAttribute('data-emoji'));
+            closeReactionPicker();
+        });
+    });
+    setTimeout(function () {
+        activeReactionPicker = picker;
+        document.addEventListener('click', outsideClick);
+        document.addEventListener('touchstart', outsideTouch);
+    }, 10);
+}
+
+function outsideClick(e) { if (activeReactionPicker && !activeReactionPicker.contains(e.target)) closeReactionPicker(); }
+function outsideTouch(e) { if (activeReactionPicker && !activeReactionPicker.contains(e.target)) closeReactionPicker(); }
+function closeReactionPicker() {
+    if (activeReactionPicker && activeReactionPicker.parentNode) activeReactionPicker.parentNode.removeChild(activeReactionPicker);
+    activeReactionPicker = null;
+    document.removeEventListener('click', outsideClick);
+    document.removeEventListener('touchstart', outsideTouch);
+}
+
+async function sendReaction(postId, card, emoji) {
+    try {
+        const res = await Sukima.post('/api/posts/' + postId + '/like', { reaction: emoji });
+        if (!res.ok) return;
+        const btn = card.querySelector('[data-action="react"]');
+        const icon = btn.querySelector('.reaction-icon');
+        const label = btn.querySelector('.reaction-label');
+        if (res.liked) {
+            btn.classList.add('liked');
+            icon.textContent = res.my_reaction;
+            btn.dataset.reaction = res.my_reaction;
+            label.textContent = 'Réagi';
+        } else {
+            btn.classList.remove('liked');
+            icon.textContent = '👍';
+            btn.dataset.reaction = '';
+            label.textContent = 'Réagir';
+        }
+        let summary = card.querySelector('.post-reactions-summary');
+        const reactions = res.reactions || {};
+        const keys = Object.keys(reactions);
+        const total = keys.reduce(function (sum, k) { return sum + reactions[k]; }, 0);
+        if (total === 0) { if (summary) summary.remove(); }
+        else {
+            const sorted = keys.sort(function (a, b) { return reactions[b] - reactions[a]; });
+            const topEmojis = sorted.slice(0, 3).join('');
+            const html = `<span class="reactions-emojis">${topEmojis}</span><span class="reactions-count">${total}</span>`;
+            if (summary) summary.innerHTML = html;
+            else {
+                summary = document.createElement('div');
+                summary.className = 'post-reactions-summary';
+                summary.innerHTML = html;
+                card.querySelector('.post-actions').insertAdjacentElement('beforebegin', summary);
+            }
+        }
+    } catch (e) {}
+}
+
+function attachPostHandlers() {
+    document.querySelectorAll('#profile-posts .post-card').forEach(function (card) {
+        const postId = card.getAttribute('data-post-id');
+        const reactBtn = card.querySelector('[data-action="react"]');
+        if (reactBtn) initReactionButton(reactBtn, postId, card);
+        const commentBtn = card.querySelector('[data-action="comment"]');
+        const commentsBox = card.querySelector('[data-comments]');
+        if (commentBtn && commentsBox) {
+            commentBtn.addEventListener('click', function () {
+                commentsBox.classList.toggle('hidden');
+                if (!commentsBox.classList.contains('hidden')) loadComments(postId, commentsBox.querySelector('.comments-list'));
+            });
+        }
+        const deleteBtn = card.querySelector('[data-action="delete"]');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', async function () {
+                if (!confirm('Supprimer cette publication ?')) return;
+                try {
+                    const res = await Sukima.del('/api/posts/' + postId);
+                    if (res.ok) {
+                        card.style.opacity = '0'; card.style.transition = '0.3s';
+                        setTimeout(function () { card.remove(); }, 300);
+                        showToast('Publication supprimée', 'success');
+                    }
+                } catch (e) {}
+            });
+        }
+        const form = card.querySelector('[data-comment-form]');
+        if (form) {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const input = form.querySelector('input');
+                const content = input.value.trim();
+                if (!content) return;
+                try {
+                    const res = await Sukima.post('/api/posts/' + postId + '/comments', { content: content });
+                    if (res.ok) { input.value = ''; loadComments(postId, commentsBox.querySelector('.comments-list')); }
+                } catch (e) {}
+            });
+        }
+    });
+}
+
+async function load
