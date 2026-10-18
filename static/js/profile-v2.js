@@ -623,4 +623,52 @@ function initEditModal() {
     const closeBtn = document.getElementById('close-followers-modal');
     const title = document.getElementById('followers-modal-title');
     const list = document.getElementById('followers-list');
-    if (!mo
+    if (!modal) return;
+    function close() { modal.classList.add('hidden'); }
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    async function showList(type) {
+        if (!profileUser) return;
+        modal.classList.remove('hidden');
+        title.textContent = type === 'followers' ? 'Amis' : 'Abonnements';
+        list.innerHTML = '<div class="loader-small">Chargement...</div>';
+        try {
+            let data;
+            if (type === 'followers') {
+                data = await Sukima.get('/api/friends');
+                if (data.ok && data.friends) data.users = data.friends;
+            } else {
+                data = await Sukima.get('/api/profile/' + profileUser.id + '/following');
+            }
+            if (!data.ok || !data.users || data.users.length === 0) {
+                list.innerHTML = '<div class="empty-mini"><div class="empty-mini-icon">👤</div><div>Aucun utilisateur</div></div>';
+                return;
+            }
+            list.innerHTML = data.users.map(function (u) {
+                return `<a href="/profile/${Sukima.escapeHtml(u.username)}" class="suggestion"><img class="avatar" src="${Sukima.avatarUrl(u)}" alt=""><div class="suggestion-info"><div class="suggestion-name">${Sukima.escapeHtml(u.display_name || u.username)} ${verifiedBadgeHtml(u.verified, 'sm')}</div><div class="suggestion-username">@${Sukima.escapeHtml(u.username)}</div></div><span class="suggestion-arrow">→</span></a>`;
+            }).join('');
+        } catch (e) { list.innerHTML = '<div class="loader-small">Erreur</div>'; }
+    }
+    const statsLine = document.getElementById('profile-stats-line');
+    if (statsLine) {
+        statsLine.addEventListener('click', function (e) {
+            if (e.target.tagName === 'STRONG') showList('followers');
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async function () {
+    if (!Sukima.isLoggedIn()) {
+        window.location.href = '/login';
+        return;
+    }
+    await loadProfile();
+    initTabs();
+    initFollowButton();
+    initMessageButton();
+    initStoryButton();
+    initCoverUpload();
+    initAvatarUpload();
+    initEditModal();
+    initFollowersModal();
+});
