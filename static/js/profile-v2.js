@@ -362,19 +362,36 @@ function initMessageButton() {
     });
 }
 
+let isUploadingAvatar = false;
+let isUploadingCover = false;
+
 function initCoverUpload() {
     const btn = document.getElementById('cover-edit-btn');
     const input = document.getElementById('cover-input');
     if (!btn || !input) return;
-    btn.onclick = () => input.click();
+    
+    btn.onclick = () => { 
+        if (!isUploadingCover) input.click(); 
+    };
+    
     input.onchange = async () => {
-        if (!input.files[0]) return;
-        showToast('Upload...', 'info');
-        const res = await Sukima.upload(input.files[0]);
-        if (res.ok) {
+        if (!input.files[0] || isUploadingCover) return;
+        isUploadingCover = true;
+        showToast('Upload de la couverture...', 'info');
+        
+        try {
+            const res = await Sukima.upload(input.files[0]);
+            if (!res.ok) { showToast(res.error || 'Erreur', 'error'); return; }
+            
             await Sukima.post('/api/auth/update', { cover: res.url });
-            document.getElementById('profile-cover').style.backgroundImage = `url(${res.url})`;
+            const cover = document.getElementById('profile-cover');
+            cover.style.backgroundImage = `url(${res.url}?t=${Date.now()})`;
             showToast('Couverture mise à jour', 'success');
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        } finally {
+            isUploadingCover = false;
+            input.value = '';
         }
     };
 }
@@ -383,21 +400,34 @@ function initAvatarUpload() {
     const btn = document.getElementById('avatar-edit-btn');
     const input = document.getElementById('avatar-input');
     if (!btn || !input) return;
-    btn.onclick = () => input.click();
+    
+    btn.onclick = () => { 
+        if (!isUploadingAvatar) input.click(); 
+    };
+    
     input.onchange = async () => {
-        if (!input.files[0]) return;
-        showToast('Upload...', 'info');
-        const res = await Sukima.upload(input.files[0]);
-        if (res.ok) {
+        if (!input.files[0] || isUploadingAvatar) return;
+        isUploadingAvatar = true;
+        showToast('Upload de l\'avatar...', 'info');
+        
+        try {
+            const res = await Sukima.upload(input.files[0]);
+            if (!res.ok) { showToast(res.error || 'Erreur', 'error'); return; }
+            
             await Sukima.post('/api/auth/update', { avatar: res.url });
-            document.getElementById('profile-avatar').src = res.url;
+            document.getElementById('profile-avatar').src = res.url + '?t=' + Date.now();
             Sukima.user.avatar = res.url;
             Sukima.saveAuth(Sukima.token, Sukima.user);
             Sukima.updateNavAvatar();
             showToast('Avatar mis à jour', 'success');
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        } finally {
+            isUploadingAvatar = false;
+            input.value = '';
         }
     };
-}
+                            }
 
 function initStoryButton() {
     const btn = document.getElementById('story-add-profile-btn');
