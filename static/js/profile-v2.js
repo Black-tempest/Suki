@@ -363,15 +363,34 @@ function initCoverUpload() {
     const btn = document.getElementById('cover-edit-btn');
     const input = document.getElementById('cover-input');
     if (!btn || !input) return;
-    btn.onclick = () => input.click();
+
+    let isUploading = false;
+
+    btn.onclick = () => { if (!isUploading) input.click(); };
     input.onchange = async () => {
-        if (!input.files[0]) return;
-        showToast('Upload...', 'info');
-        const res = await Sukima.upload(input.files[0]);
-        if (res.ok) {
-            await Sukima.post('/api/auth/update', { cover: res.url });
-            document.getElementById('profile-cover').style.backgroundImage = `url(${res.url})`;
-            showToast('Couverture mise à jour', 'success');
+        if (!input.files[0] || isUploading) return;
+        isUploading = true;
+        showToast('Upload de la couverture...', 'info');
+        
+        try {
+            const res = await Sukima.upload(input.files[0]);
+            if (!res.ok) { showToast(res.error || 'Erreur upload', 'error'); return; }
+            
+            const updateRes = await Sukima.post('/api/auth/update', { cover: res.url });
+            if (updateRes.ok) {
+                profileUser.cover = res.url;
+                const cover = document.getElementById('profile-cover');
+                // Le ?t= permet de forcer le rechargement de l'image (anti-cache)
+                cover.style.backgroundImage = 'url(' + res.url + '?t=' + Date.now() + ')';
+                cover.style.backgroundSize = 'cover';
+                cover.style.backgroundPosition = 'center';
+                showToast('Couverture mise à jour', 'success');
+            }
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        } finally {
+            isUploading = false;
+            input.value = '';
         }
     };
 }
@@ -380,21 +399,38 @@ function initAvatarUpload() {
     const btn = document.getElementById('avatar-edit-btn');
     const input = document.getElementById('avatar-input');
     if (!btn || !input) return;
-    btn.onclick = () => input.click();
+
+    let isUploading = false;
+
+    btn.onclick = () => { if (!isUploading) input.click(); };
     input.onchange = async () => {
-        if (!input.files[0]) return;
-        showToast('Upload...', 'info');
-        const res = await Sukima.upload(input.files[0]);
-        if (res.ok) {
-            await Sukima.post('/api/auth/update', { avatar: res.url });
-            document.getElementById('profile-avatar').src = res.url;
-            Sukima.user.avatar = res.url;
-            Sukima.saveAuth(Sukima.token, Sukima.user);
-            Sukima.updateNavAvatar();
-            showToast('Avatar mis à jour', 'success');
+        if (!input.files[0] || isUploading) return;
+        isUploading = true;
+        showToast('Upload de l\'avatar...', 'info');
+        
+        try {
+            const res = await Sukima.upload(input.files[0]);
+            if (!res.ok) { showToast(res.error || 'Erreur upload', 'error'); return; }
+            
+            const updateRes = await Sukima.post('/api/auth/update', { avatar: res.url });
+            if (updateRes.ok) {
+                profileUser.avatar = res.url;
+                // Anti-cache ici aussi
+                document.getElementById('profile-avatar').src = res.url + '?t=' + Date.now();
+                
+                Sukima.user.avatar = res.url;
+                Sukima.saveAuth(Sukima.token, Sukima.user);
+                Sukima.updateNavAvatar();
+                showToast('Avatar mis à jour', 'success');
+            }
+        } catch (e) {
+            showToast('Erreur réseau', 'error');
+        } finally {
+            isUploading = false;
+            input.value = '';
         }
     };
-}
+        }
 
 function initStoryButton() {
     const btn = document.getElementById('story-add-profile-btn');
