@@ -51,7 +51,7 @@ async function loadProfile() {
         if (profileUser.is_me) {
             if (editBtn) editBtn.classList.remove('hidden');
             if (followBtn) followBtn.classList.add('hidden');
-        } else {
+                        } else {
             if (editBtn) editBtn.classList.add('hidden');
             if (followBtn) {
                 followBtn.classList.remove('hidden');
@@ -59,11 +59,12 @@ async function loadProfile() {
             }
         }
         
+        loadProfileFeed(); // <-- AJOUTE CETTE LIGNE ICI
+        
     } catch (e) {
         showToast('Erreur réseau', 'error');
     }
 }
-
 async function loadFriendStatus() {
     try {
         const data = await Sukima.get('/api/friends/status/' + profileUser.id);
@@ -136,4 +137,128 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     loadProfile();
     initFollowButton();
+});
+
+let currentTab = 'posts';
+
+function postHtml(post) {
+    const author = post.author || {};
+    const liked = post.liked ? 'liked' : '';
+    const myReaction = post.my_reaction || '';
+    const mainIcon = myReaction || '👍';
+    let mediaHtml = '';
+    if (post.media_url) {
+        if (post.media_type === 'video') mediaHtml = `<video class="post-media" controls preload="metadata" src="${Sukima.escapeHtml(post.media_url)}"></video>`;
+        else mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.media_url)}" alt="">`;
+    } else if (post.image) mediaHtml = `<img class="post-media" src="${Sukima.escapeHtml(post.image)}" alt="">`;
+    const contentHtml = post.content ? `<div class="post-content">${Sukima.escapeHtml(post.content)}</div>` : '';
+    
+    return `
+        <div class="post-card" data-post-id="${post.id}">
+            <div class="post-header">
+                <img class="avatar" src="${Sukima.avatarUrl(author)}" alt="">
+                <div class="post-author">
+                    <a href="/profile/${Sukima.escapeHtml(author.username)}" class="post-author-name">
+                        ${Sukima.escapeHtml(author.display_name || author.username)}
+                        ${verifiedBadgeHtml(author.verified, 'sm')}
+                    </a>
+                    <span class="post-author-username">@${Sukima.escapeHtml(author.username)} · ${Sukima.timeAgo(post.created_at)}</span>
+                </div>
+            </div>
+            ${contentHtml}
+            ${mediaHtml}
+            <div class="post-actions">
+                <button class="post-action reaction-btn ${liked}" data-action="react" data-reaction="${myReaction}">
+                    <span class="reaction-icon">${mainIcon}</span>
+                    <span class="reaction-label">${myReaction ? 'Réagi' : 'Réagir'}</span>
+                </button>
+                <button class="post-action" data-action="comment"><span>💬</span><span>Commenter</span></button>
+                ${isOwnProfile ? `<button class="post-action post-action-delete" data-action="delete"><span>🗑️</span></button>` : ''}
+            </div>
+            <div class="post-comments hidden" data-comments>
+                <div class="comments-list"></div>
+                <form class="comment-form" data-comment-form>
+                    <input type="text" placeholder="Écrire un commentaire..." maxlength="1000">
+                    <button type="submit" class="btn btn-primary btn-sm">Envoyer</button>
+                </form>
+            </div>
+        </div>
+    `;
+}
+
+async function loadProfileFeed() {
+    const container = document.getElementById('profile-posts');
+    if (!container) return;
+    
+    if (currentTab === 'about') { 
+        renderAboutTab(container); 
+        return; 
+    }
+    
+    container.innerHTML = '<div class="loader">Chargement...</div>';
+    let url = '/api/posts?author=' + profileUser.id + '&limit=30';
+    if (currentTab === 'photos') url += '&media_type=image';
+    else if (currentTab === 'videos') url += '&media_type=video';
+    
+    try {
+        const data = await Sukima.get(url);
+        if (!data.ok) { container.innerHTML = '<div class="empty-state">Erreur</div>'; return; }
+        if (data.posts.length === 0) {
+            container.innerHTML = `<div class="empty-state"><div class="empty-title">Aucune publication</div></div>`;
+            return;
+        }
+        container.innerHTML = data.posts.map(postHtml).join('');
+        attachPostHandlers();
+    } catch (e) { 
+        container.innerHTML = '<div class="empty-state">Erreur réseau</div>'; 
+    }
+}
+
+function renderAboutTab(container) {
+    container.innerHTML = `
+        <div class="about-card">
+            <h3>Informations</h3>
+            <div class="about-row"><span class="about-label">Nom d'utilisateur</span><span class="about-value">@${Sukima.escapeHtml(profileUser.username)}</span></div>
+            <div class="about-row"><span class="about-label">Bio</span><span class="about-value">${Sukima.escapeHtml(profileUser.bio || 'Aucune bio')}</span></div>
+        </div>
+    `;
+}
+
+function attachPostHandlers() {
+    document.querySelectorAll('#profile-posts .post-card').forEach(function (card) {
+        const postId = card.getAttribute('data-post-id');
+        const deleteBtn = card.querySelector('[data-action="delete"]');
+        
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', async function () {
+                if (!confirm('Supprimer cette publication ?')) return;
+                const res = await Sukima.del('/api/posts/' + postId);
+                if (res.ok) { card.remove(); showToast('Supprimé', 'success'); }
+            });
+        }
+        
+        const commentBtn = card.querySelector('[data-action="comment"]');
+        const commentsBox = card.querySelector('[data-comments]');
+        if (commentBtn && commentsBox) {
+            commentBtn.addEventListener('click', function () {
+                commentsBox.classList.toggle('hidden');
+            });
+        }
+    });
+}
+
+function initTabs() {
+    document.querySelectorAll('.suk-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.suk-tab').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            currentTab = btn.getAttribute('data-tab');
+            loadProfileFeed();
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const tabs = document.querySelectorAll('.suk-tab');
+    if (tabs.length > 0) initTabs();
 });
